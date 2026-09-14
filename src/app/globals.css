@@ -160,20 +160,27 @@ html.night .partner-card {
 .hero-section .hero-text-primary { color: #1a1c18; }
 .hero-section .hero-text-secondary { color: #4a4540; }
 .hero-section .hero-text-muted { color: #8a8278; }
-.hero-section .hero-trust-title { color: #1a1c18; }
-.hero-section .hero-trust-desc { color: #4a4540; }
-
-/* Day mode: the trust block overlaps the photo, where neither dark nor light
-   text reads against both the bright sky and the dark jacket. A frosted panel
-   gives it its own surface. Night mode keeps the plain overlay. */
-html:not(.night) .hero-section .hero-trust-panel {
-  background: rgba(247, 244, 239, 0.82);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(26, 28, 24, 0.07);
-  box-shadow: 0 4px 24px rgba(26, 28, 24, 0.06);
-  padding: 24px 22px;
+/* Day mode: this block sits directly on the photo, over both bright snow and
+   the guide's dark jacket. A soft cream halo keeps the dark text readable on
+   either without putting a panel behind it. Night mode needs none — the
+   portrait is uniformly darkened there. */
+.hero-section .hero-trust-title {
+  color: #1a1c18;
+  text-shadow:
+    0 0 3px rgba(247, 244, 239, 0.95),
+    0 0 8px rgba(247, 244, 239, 0.9),
+    0 0 16px rgba(247, 244, 239, 0.75);
 }
+.hero-section .hero-trust-desc {
+  color: #4a4540;
+  text-shadow:
+    0 0 3px rgba(247, 244, 239, 0.95),
+    0 0 8px rgba(247, 244, 239, 0.9),
+    0 0 16px rgba(247, 244, 239, 0.75);
+}
+html.night .hero-section .hero-trust-title,
+html.night .hero-section .hero-trust-desc { text-shadow: none; }
+
 .hero-section .hero-story-link { color: #4a4540; }
 .hero-section .hero-story-link:hover { color: #1a1c18; }
 .hero-section .hero-story-ring {
