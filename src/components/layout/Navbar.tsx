@@ -1,0 +1,148 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { Menu, X, Mountain } from "lucide-react";
+import { navItems } from "@/data/navigation";
+import Button from "@/components/ui/Button";
+
+function MoonIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  );
+}
+
+export default function Navbar() {
+  const [scrolled, setScrolled]       = useState(false);
+  const [mobileOpen, setMobileOpen]   = useState(false);
+  const [nightMode, setNightMode]     = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("nightMode") === "true";
+    if (saved) document.documentElement.classList.add("night");
+    // One-time sync of the persisted theme preference into local state on mount.
+    // localStorage is unavailable during SSR, so this must run client-side here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNightMode(saved);
+  }, []);
+
+  const toggleNight = () => {
+    const next = !nightMode;
+    setNightMode(next);
+    localStorage.setItem("nightMode", String(next));
+    document.documentElement.classList.add("theme-switch");
+    document.documentElement.classList.toggle("night", next);
+    setTimeout(() => document.documentElement.classList.remove("theme-switch"), 420);
+  };
+
+  return (
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+        scrolled ? "bg-t-dark/95 backdrop-blur-md shadow-lg" : "bg-transparent"
+      }`}
+    >
+      <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
+        <div className="flex items-center justify-between h-[72px]">
+
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-3 flex-shrink-0">
+            <Mountain size={22} className="text-t-accent" strokeWidth={1.5} />
+            <div className="leading-none">
+              <span className="block text-white font-serif text-[15px] font-semibold tracking-wider">
+                NORBERT
+              </span>
+              <span className="block text-white/50 font-sans text-[9px] tracking-[0.2em] uppercase mt-0.5">
+                Mountain Guide
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop nav */}
+          <nav className="hidden lg:flex items-center gap-8">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-white/75 hover:text-white font-sans text-[12px] tracking-wide transition-colors duration-200"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-3">
+            {/* Day / Night toggle */}
+            <button
+              onClick={toggleNight}
+              aria-label={nightMode ? "Switch to day mode" : "Switch to night mode"}
+              title={nightMode ? "Day Mode" : "Night Mode"}
+              className="text-white/55 hover:text-t-accent transition-colors duration-200 p-1.5"
+            >
+              {nightMode ? <SunIcon /> : <MoonIcon />}
+            </button>
+
+            <div className="hidden lg:block">
+              <Button variant="gold" size="sm" href="/#connect">
+                Plan Your Adventure
+              </Button>
+            </div>
+
+            <button
+              className="text-white/70 hover:text-white transition-colors duration-200 p-1"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label="Toggle menu"
+            >
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile drawer */}
+      <div
+        className={`lg:hidden bg-t-dark/98 backdrop-blur-md border-t border-white/10 overflow-hidden transition-all duration-300 ease-in-out ${
+          mobileOpen ? "max-h-[460px] opacity-100" : "max-h-0 opacity-0"
+        }`}
+      >
+        <div className="px-6 py-7 flex flex-col gap-5">
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-white/80 hover:text-white font-sans text-[13px] tracking-wide py-0.5 transition-colors"
+              onClick={() => setMobileOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
+          <div className="pt-2 flex items-center gap-4">
+            <Button variant="gold" size="sm" href="#connect">
+              Plan Your Adventure
+            </Button>
+            <button onClick={toggleNight} className="text-white/55 hover:text-t-accent transition-colors duration-200 p-1">
+              {nightMode ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

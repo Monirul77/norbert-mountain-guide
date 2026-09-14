@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+/* ── Day Mode defaults ────────────────────────────── */
+:root {
+  --c-bg:       #f0ede8;
+  --c-bg-alt:   #f7f4ef;
+  --c-dark:     #1a1c18;
+  --c-dark2:    #1b2019;
+  --c-accent:   #a5842d; /* deepened for legible contrast on light surfaces (WCAG AA-large) */
+  --c-accent-h: #d4b878;
+  --c-text:     #1a1c18;
+  --c-muted:    #8a8278;
+  --c-border:   #e0d8cc;
+  --c-border2:  #d0c8bc;
+  --c-card:     #ffffff;
+}
+
+/* ── Tailwind v4 theme mapping ───────────────────── */
+@theme inline {
+  --font-sans:    var(--font-inter),     system-ui, -apple-system, sans-serif;
+  --font-serif:   var(--font-playfair),  Georgia, 'Times New Roman', serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
+
+  --color-t-bg:       var(--c-bg);
+  --color-t-bg-alt:   var(--c-bg-alt);
+  --color-t-dark:     var(--c-dark);
+  --color-t-dark2:    var(--c-dark2);
+  --color-t-accent:   var(--c-accent);
+  --color-t-accent-h: var(--c-accent-h);
+  --color-t-text:     var(--c-text);
+  --color-t-muted:    var(--c-muted);
+  --color-t-border:   var(--c-border);
+  --color-t-border2:  var(--c-border2);
+  --color-t-card:     var(--c-card);
+}
+
+/* ── Global base ─────────────────────────────────── */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; } /* clear the fixed navbar on anchor jumps */
+body { background-color: var(--c-bg); color: var(--c-text); }
+
+/* ── Smooth theme transition ──────────────────────── */
+html.theme-switch *,
+html.theme-switch *::before,
+html.theme-switch *::after {
+  transition:
+    background-color 0.38s ease,
+    color 0.32s ease,
+    border-color 0.38s ease,
+    box-shadow 0.32s ease !important;
+}
+
+/* ══════════════════════════════════════════════════
+   NIGHT MODE — direct CSS overrides
+   (Tailwind v4 compiles theme tokens to static hex
+   values, so CSS variable cascade alone is not
+   sufficient; we override the generated classes here)
+══════════════════════════════════════════════════ */
+html.night body {
+  background-color: #1a1c18;
+  color: #d4cec6;
+}
+
+/* Light section backgrounds → mid-dark */
+html.night .bg-t-bg     { background-color: #1a1c18; }
+html.night .bg-t-bg-alt { background-color: #1e2019; }
+html.night .bg-t-card   { background-color: #252720; }
+
+/* Dark section backgrounds → deeper dark */
+html.night .bg-t-dark  { background-color: #131410; }
+html.night .bg-t-dark2 { background-color: #141612; }
+
+/* Text */
+html.night .text-t-text  { color: #d4cec6; }
+html.night .text-t-muted { color: #7a7268; }
+
+/* Borders */
+html.night .border-t-border  { border-color: #2e2c28; }
+html.night .border-t-border2 { border-color: #282624; }
+
+/* Card shadows in night mode */
+html.night .journal-card,
+html.night .resource-card,
+html.night .partner-card {
+  border: 1px solid #2e2c28;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* ── Scrollbar hide ──────────────────────────────── */
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* ── Entry animations ────────────────────────────── */
+@keyframes fadeUp   { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+@keyframes fadeLeft { from { opacity:0; transform:translateX(-18px); } to { opacity:1; transform:translateX(0); } }
+@keyframes fadeRight{ from { opacity:0; transform:translateX(18px);  } to { opacity:1; transform:translateX(0); } }
+
+.anim-fade-up    { opacity:0; animation: fadeUp    0.7s  ease-out forwards; }
+.anim-fade-in    { opacity:0; animation: fadeIn    0.6s  ease-out forwards; }
+.anim-fade-left  { opacity:0; animation: fadeLeft  0.65s ease-out forwards; }
+.anim-fade-right { opacity:0; animation: fadeRight 0.65s ease-out forwards; }
+
+.delay-0 { animation-delay: 0s;   }
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+.delay-4 { animation-delay: 0.4s; }
+.delay-5 { animation-delay: 0.5s; }
+.delay-6 { animation-delay: 0.6s; }
+.delay-7 { animation-delay: 0.7s; }
+.delay-8 { animation-delay: 0.8s; }
+
+/* ── Credentials marquee ─────────────────────────── */
+@keyframes marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marquee-container { overflow: hidden; }
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+.marquee-container:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* ══════════════════════════════════════════════════
+   HERO — Day mode (default) / Night mode (html.night)
+   Only the hero section responds to the theme toggle.
+══════════════════════════════════════════════════ */
+
+/* Day mode backgrounds */
+.hero-section .hero-bg-base {
+  background-color: #f0ede8;
+}
+.hero-section .hero-bg-grad-1 {
+  background: linear-gradient(to bottom right, #f7f4ef, #ebe6de 50%, #e4ddd4);
+}
+.hero-section .hero-bg-grad-2 {
+  background: linear-gradient(to right, #f0ede8, rgba(240, 237, 232, 0.85) 45%, transparent);
+}
+.hero-section .hero-bg-grad-3 {
+  background: linear-gradient(to top, rgba(240, 237, 232, 0.9), transparent 40%, rgba(247, 244, 239, 0.5));
+}
+
+/* Day mode portrait blends */
+.hero-section .hero-portrait-blend-l {
+  background: linear-gradient(to right, #f0ede8, rgba(240, 237, 232, 0.55) 35%, transparent);
+}
+.hero-section .hero-portrait-blend-b {
+  background: linear-gradient(to top, #f0ede8, rgba(240, 237, 232, 0.25) 30%, transparent);
+}
+.hero-section .hero-portrait-blend-t {
+  background: linear-gradient(to bottom, rgba(247, 244, 239, 0.7), transparent 25%);
+}
+
+/* Day mode text */
+.hero-section .hero-text-primary { color: #1a1c18; }
+.hero-section .hero-text-secondary { color: #4a4540; }
+.hero-section .hero-text-muted { color: #8a8278; }
+.hero-section .hero-trust-title { color: #1a1c18; }
+.hero-section .hero-trust-desc { color: #8a8278; }
+.hero-section .hero-story-link { color: #4a4540; }
+.hero-section .hero-story-link:hover { color: #1a1c18; }
+.hero-section .hero-story-ring {
+  border-color: rgba(26, 28, 24, 0.25);
+  color: #1a1c18;
+}
+.hero-section .hero-story-link:hover .hero-story-ring {
+  border-color: rgba(26, 28, 24, 0.55);
+}
+
+/* Night mode backgrounds */
+html.night .hero-section .hero-bg-base {
+  background-color: #1e2820;
+}
+html.night .hero-section .hero-bg-grad-1 {
+  background: linear-gradient(to bottom right, #1a1c18, rgba(42, 52, 40, 0.8) 50%, rgba(58, 64, 48, 0.6));
+}
+html.night .hero-section .hero-bg-grad-2 {
+  background: linear-gradient(to right, #1a1c18, rgba(26, 28, 24, 0.8) 45%, transparent);
+}
+html.night .hero-section .hero-bg-grad-3 {
+  background: linear-gradient(to top, rgba(26, 28, 24, 0.8), transparent 40%, rgba(26, 28, 24, 0.5));
+}
+
+/* Night mode portrait blends */
+html.night .hero-section .hero-portrait-blend-l {
+  background: linear-gradient(to right, #1a1c18, rgba(26, 28, 24, 0.4) 35%, transparent);
+}
+html.night .hero-section .hero-portrait-blend-b {
+  background: linear-gradient(to top, #1a1c18, rgba(26, 28, 24, 0.2) 30%, transparent);
+}
+html.night .hero-section .hero-portrait-blend-t {
+  background: linear-gradient(to bottom, rgba(26, 28, 24, 0.6), transparent 25%);
+}
+
+/* Night mode text */
+html.night .hero-section .hero-text-primary { color: #ffffff; }
+html.night .hero-section .hero-text-secondary { color: rgba(255, 255, 255, 0.6); }
+html.night .hero-section .hero-text-muted { color: rgba(255, 255, 255, 0.5); }
+html.night .hero-section .hero-trust-title { color: #ffffff; }
+html.night .hero-section .hero-trust-desc { color: rgba(255, 255, 255, 0.45); }
+html.night .hero-section .hero-story-link { color: rgba(255, 255, 255, 0.7); }
+html.night .hero-section .hero-story-link:hover { color: #ffffff; }
+html.night .hero-section .hero-story-ring {
+  border-color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.9);
+}
+html.night .hero-section .hero-story-link:hover .hero-story-ring {
+  border-color: rgba(255, 255, 255, 0.7);
+}
