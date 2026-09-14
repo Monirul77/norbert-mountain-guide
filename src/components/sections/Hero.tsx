@@ -94,7 +94,7 @@ export default function Hero() {
           </div>
 
           {/* Trust indicators */}
-          <div className="hidden xl:flex flex-col gap-7 absolute right-10 top-1/2 -translate-y-1/2">
+          <div className="hero-trust-panel hidden xl:flex flex-col gap-7 absolute right-10 top-1/2 -translate-y-1/2">
             {trustItems.map((item, i) => {
               const Icon = item.icon;
               return (

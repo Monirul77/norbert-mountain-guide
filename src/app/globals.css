@@ -147,13 +147,13 @@ html.night .partner-card {
 
 /* Day mode portrait blends */
 .hero-section .hero-portrait-blend-l {
-  background: linear-gradient(to right, #f0ede8, rgba(240, 237, 232, 0.55) 35%, transparent);
+  background: linear-gradient(to right, #f0ede8, rgba(240, 237, 232, 0.42) 30%, transparent 58%);
 }
 .hero-section .hero-portrait-blend-b {
-  background: linear-gradient(to top, #f0ede8, rgba(240, 237, 232, 0.25) 30%, transparent);
+  background: linear-gradient(to top, #f0ede8, rgba(240, 237, 232, 0.16) 24%, transparent 46%);
 }
 .hero-section .hero-portrait-blend-t {
-  background: linear-gradient(to bottom, rgba(247, 244, 239, 0.7), transparent 25%);
+  background: linear-gradient(to bottom, rgba(247, 244, 239, 0.45), transparent 20%);
 }
 
 /* Day mode text */
@@ -161,7 +161,19 @@ html.night .partner-card {
 .hero-section .hero-text-secondary { color: #4a4540; }
 .hero-section .hero-text-muted { color: #8a8278; }
 .hero-section .hero-trust-title { color: #1a1c18; }
-.hero-section .hero-trust-desc { color: #8a8278; }
+.hero-section .hero-trust-desc { color: #4a4540; }
+
+/* Day mode: the trust block overlaps the photo, where neither dark nor light
+   text reads against both the bright sky and the dark jacket. A frosted panel
+   gives it its own surface. Night mode keeps the plain overlay. */
+html:not(.night) .hero-section .hero-trust-panel {
+  background: rgba(247, 244, 239, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(26, 28, 24, 0.07);
+  box-shadow: 0 4px 24px rgba(26, 28, 24, 0.06);
+  padding: 24px 22px;
+}
 .hero-section .hero-story-link { color: #4a4540; }
 .hero-section .hero-story-link:hover { color: #1a1c18; }
 .hero-section .hero-story-ring {
@@ -212,3 +224,15 @@ html.night .hero-section .hero-story-ring {
 html.night .hero-section .hero-story-link:hover .hero-story-ring {
   border-color: rgba(255, 255, 255, 0.7);
 }
+
+/* ── Navbar — day mode, before the page scrolls ────
+   The header is transparent over the cream hero until scroll,
+   when it gains a dark background. The white nav colours only
+   read on the dark states (scrolled, or night mode), so the
+   day-mode transparent header gets dark text instead. */
+html:not(.night) .site-header:not(.is-scrolled) .nav-brand      { color: #1a1c18; }
+html:not(.night) .site-header:not(.is-scrolled) .nav-brand-sub  { color: #6f675d; }
+html:not(.night) .site-header:not(.is-scrolled) .nav-link       { color: #3a3833; }
+html:not(.night) .site-header:not(.is-scrolled) .nav-link:hover { color: #1a1c18; }
+html:not(.night) .site-header:not(.is-scrolled) .nav-ctl        { color: #55504a; }
+html:not(.night) .site-header:not(.is-scrolled) .nav-ctl:hover  { color: var(--c-accent); }

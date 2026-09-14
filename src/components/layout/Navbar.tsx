@@ -54,8 +54,8 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? "bg-t-dark/95 backdrop-blur-md shadow-lg" : "bg-transparent"
+      className={`site-header fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+        scrolled ? "is-scrolled bg-t-dark/95 backdrop-blur-md shadow-lg" : "bg-transparent"
       }`}
     >
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
@@ -65,10 +65,10 @@ export default function Navbar() {
           <Link href="/" className="flex items-center gap-3 flex-shrink-0">
             <Mountain size={22} className="text-t-accent" strokeWidth={1.5} />
             <div className="leading-none">
-              <span className="block text-white font-serif text-[15px] font-semibold tracking-wider">
+              <span className="nav-brand block text-white font-serif text-[15px] font-semibold tracking-wider">
                 NORBERT
               </span>
-              <span className="block text-white/50 font-sans text-[9px] tracking-[0.2em] uppercase mt-0.5">
+              <span className="nav-brand-sub block text-white/50 font-sans text-[9px] tracking-[0.2em] uppercase mt-0.5">
                 Mountain Guide
               </span>
             </div>
@@ -80,7 +80,7 @@ export default function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-white/75 hover:text-white font-sans text-[12px] tracking-wide transition-colors duration-200"
+                className="nav-link text-white/75 hover:text-white font-sans text-[12px] tracking-wide transition-colors duration-200"
               >
                 {item.label}
               </Link>
@@ -94,7 +94,7 @@ export default function Navbar() {
               onClick={toggleNight}
               aria-label={nightMode ? "Switch to day mode" : "Switch to night mode"}
               title={nightMode ? "Day Mode" : "Night Mode"}
-              className="text-white/55 hover:text-t-accent transition-colors duration-200 p-1.5"
+              className="nav-ctl text-white/55 hover:text-t-accent transition-colors duration-200 p-1.5"
             >
               {nightMode ? <SunIcon /> : <MoonIcon />}
             </button>
@@ -106,7 +106,7 @@ export default function Navbar() {
             </div>
 
             <button
-              className="text-white/70 hover:text-white transition-colors duration-200 p-1"
+              className="nav-ctl text-white/70 hover:text-white transition-colors duration-200 p-1"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle menu"
             >
