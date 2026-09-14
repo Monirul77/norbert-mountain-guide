@@ -160,26 +160,26 @@ html.night .partner-card {
 .hero-section .hero-text-primary { color: #1a1c18; }
 .hero-section .hero-text-secondary { color: #4a4540; }
 .hero-section .hero-text-muted { color: #8a8278; }
-/* Day mode: this block sits directly on the photo, over both bright snow and
-   the guide's dark jacket. A soft cream halo keeps the dark text readable on
-   either without putting a panel behind it. Night mode needs none — the
-   portrait is uniformly darkened there. */
-.hero-section .hero-trust-title {
-  color: #1a1c18;
-  text-shadow:
-    0 0 3px rgba(247, 244, 239, 0.95),
-    0 0 8px rgba(247, 244, 239, 0.9),
-    0 0 16px rgba(247, 244, 239, 0.75);
+.hero-section .hero-trust-title { color: #1a1c18; }
+.hero-section .hero-trust-desc { color: #4a4540; }
+
+/* Day mode: this block sits on the photo, over both bright snow and the
+   guide's dark jacket, so it needs its own surface to stay readable.
+   The panel is drawn as a pseudo-element inset OUTWARD rather than as
+   padding on the container — padding would shift the text and make the
+   block read as a different size from night mode, which has no panel. */
+html:not(.night) .hero-section .hero-trust-panel { isolation: isolate; }
+html:not(.night) .hero-section .hero-trust-panel::before {
+  content: "";
+  position: absolute;
+  inset: -24px -22px;
+  z-index: -1;
+  background: rgba(247, 244, 239, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(26, 28, 24, 0.07);
+  box-shadow: 0 4px 24px rgba(26, 28, 24, 0.06);
 }
-.hero-section .hero-trust-desc {
-  color: #4a4540;
-  text-shadow:
-    0 0 3px rgba(247, 244, 239, 0.95),
-    0 0 8px rgba(247, 244, 239, 0.9),
-    0 0 16px rgba(247, 244, 239, 0.75);
-}
-html.night .hero-section .hero-trust-title,
-html.night .hero-section .hero-trust-desc { text-shadow: none; }
 
 .hero-section .hero-story-link { color: #4a4540; }
 .hero-section .hero-story-link:hover { color: #1a1c18; }
