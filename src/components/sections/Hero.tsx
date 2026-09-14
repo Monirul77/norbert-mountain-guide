@@ -35,7 +35,7 @@ export default function Hero() {
           src="/images/norbert-portrait.png"
           alt="Norbert, IFMGA Mountain Guide"
           fill
-          priority
+          preload
           className="object-cover object-top"
           sizes="(min-width: 1280px) 52vw, 60vw"
         />
