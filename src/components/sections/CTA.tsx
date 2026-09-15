@@ -3,14 +3,14 @@ import Button from "@/components/ui/Button";
 
 export default function CTA() {
   return (
-    <section id="connect" className="relative overflow-hidden py-24 lg:py-36">
+    <section id="connect" className="section-invert invert-tone-b relative overflow-hidden py-24 lg:py-36">
       {/* Deep atmospheric layers */}
-      <div className="absolute inset-0 bg-[#141810]" />
-      <div className="absolute inset-0 bg-gradient-to-b from-t-dark2 via-t-dark to-[#0f1210]" />
-      {/* Radial warm glow at center */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,_#2a3020_0%,_transparent_100%)]" />
+      <div className="cta-layer absolute inset-0 bg-[#0e1727]" />
+      <div className="cta-layer absolute inset-0 bg-gradient-to-b from-t-dark2 via-t-dark to-[#0a121e]" />
+      {/* Radial cool glow at center */}
+      <div className="cta-layer absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,_#1e3050_0%,_transparent_100%)]" />
       {/* Edge vignettes */}
-      <div className="absolute inset-0 bg-gradient-to-r from-t-dark/60 via-transparent to-t-dark/60" />
+      <div className="cta-layer absolute inset-0 bg-gradient-to-r from-t-dark/60 via-transparent to-t-dark/60" />
 
       {/* Content */}
       <div className="relative z-10 text-center px-6 max-w-[760px] mx-auto">

@@ -118,7 +118,7 @@ export default function Navbar() {
 
       {/* Mobile drawer */}
       <div
-        className={`lg:hidden bg-t-dark/98 backdrop-blur-md border-t border-white/10 overflow-hidden transition-all duration-300 ease-in-out ${
+        className={`nav-drawer lg:hidden bg-t-dark/98 backdrop-blur-md border-t border-white/10 overflow-hidden transition-all duration-300 ease-in-out ${
           mobileOpen ? "max-h-[460px] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
@@ -127,7 +127,7 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-white/80 hover:text-white font-sans text-[13px] tracking-wide py-0.5 transition-colors"
+              className="nav-link text-white/80 hover:text-white font-sans text-[13px] tracking-wide py-0.5 transition-colors"
               onClick={() => setMobileOpen(false)}
             >
               {item.label}
@@ -137,7 +137,7 @@ export default function Navbar() {
             <Button variant="gold" size="sm" href="#connect">
               Plan Your Adventure
             </Button>
-            <button onClick={toggleNight} className="text-white/55 hover:text-t-accent transition-colors duration-200 p-1">
+            <button onClick={toggleNight} className="nav-ctl text-white/55 hover:text-t-accent transition-colors duration-200 p-1">
               {nightMode ? <SunIcon /> : <MoonIcon />}
             </button>
           </div>

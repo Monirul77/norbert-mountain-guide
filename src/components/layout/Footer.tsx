@@ -27,7 +27,7 @@ function WhatsAppIcon() {
 
 export default function Footer() {
   return (
-    <footer className="bg-t-dark border-t border-white/10">
+    <footer className="section-invert invert-tone-b bg-t-dark border-t border-white/10">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
         {/* Main footer row */}
         <div className="flex flex-col md:flex-row items-center justify-between py-10 md:py-12 gap-8">

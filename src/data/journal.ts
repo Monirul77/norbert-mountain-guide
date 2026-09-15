@@ -19,7 +19,7 @@ export const journalPosts: JournalPost[] = [
     excerpt: "What the mountains taught me about being still.",
     date: "Apr 22, 2024",
     readTime: 5,
-    gradient: "from-[#1a2830] via-[#243440] to-[#121e28]",
+    gradient: "from-[#16263c] via-[#22374f] to-[#101c2e]",
     body: [
       "We left the hut before first light, headlamps carving small circles into a world that had gone completely quiet. There is a particular silence up high in early spring — not empty, but full. The snow holds sound the way still water holds a reflection.",
       "By mid-morning the group had spread out along the ridge, each person moving at their own rhythm. Nobody spoke. For two hours the only sounds were skins gripping snow and the wind rearranging the surface around us.",
@@ -35,7 +35,7 @@ export const journalPosts: JournalPost[] = [
     excerpt: "Sometimes the journey teaches more than the summit.",
     date: "Mar 18, 2024",
     readTime: 4,
-    gradient: "from-[#28241a] via-[#342e20] to-[#1c1810]",
+    gradient: "from-[#1e2a3e] via-[#2c3c52] to-[#141f30]",
     body: [
       "The forecast turned on us two days into the trip. A warm front pushed in, the avalanche bulletin climbed a grade, and the summit we had planned for slipped quietly off the table.",
       "There is always a moment of disappointment when this happens. I have learned to let the group sit with it rather than rush past it. We drank tea, we watched the clouds fold over the col, and we talked about why we had come.",
@@ -51,7 +51,7 @@ export const journalPosts: JournalPost[] = [
     excerpt: "Why these simple moments are the richest.",
     date: "Feb 10, 2024",
     readTime: 6,
-    gradient: "from-[#18182a] via-[#202038] to-[#10101c]",
+    gradient: "from-[#1a2140] via-[#252d54] to-[#111629]",
     body: [
       "A winter bivouac is never about comfort. It is about the hour after dinner, when the stoves go quiet and the sky opens up so wide it feels like standing at the edge of something.",
       "We built a platform below the shoulder, boiled water until everyone's bottles were warm, and settled in. The temperature dropped fast. Then the stars arrived — not a scattering, but a flood of them.",
@@ -67,7 +67,7 @@ export const journalPosts: JournalPost[] = [
     excerpt: "The mountain speaks — if you slow down enough to listen.",
     date: "Jan 27, 2024",
     readTime: 5,
-    gradient: "from-[#20282a] via-[#2b3638] to-[#141c1e]",
+    gradient: "from-[#182c38] via-[#243f4e] to-[#122028]",
     body: [
       "Every snowpack tells a story of the whole season — the early frost, the wind events, the thaw that no one remembers. Part of guiding is teaching people to read that story rather than fear it.",
       "We dug a pit on a sheltered north slope and worked through the layers together, hand hardness by hand hardness. When we found the buried surface hoar everyone had read about, you could see it change from an abstract idea into something real.",

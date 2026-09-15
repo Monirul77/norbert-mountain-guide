@@ -77,7 +77,7 @@ function ConditionCard({ condition }: { condition: WeatherCondition }) {
 
 export default function MountainConditions({ conditions }: MountainConditionsProps) {
   return (
-    <section className="bg-t-dark py-14 lg:py-20">
+    <section className="section-invert invert-tone-a bg-t-dark py-14 lg:py-20">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
         {/* Section header */}
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-12">

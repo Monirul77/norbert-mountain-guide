@@ -7,7 +7,7 @@ interface PhilosophyProps {
 
 export default function Philosophy({ values }: PhilosophyProps) {
   return (
-    <section id="approach" className="bg-t-dark2 py-14 lg:py-20">
+    <section id="approach" className="section-invert invert-tone-a bg-t-dark2 py-14 lg:py-20">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
           {/* Left heading */}

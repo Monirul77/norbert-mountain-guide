@@ -8,7 +8,7 @@ export default function GuideCredentials({ credentials }: GuideCredentialsProps)
   const doubled = [...credentials, ...credentials];
 
   return (
-    <section className="bg-t-dark2 border-t border-white/8 py-14 lg:py-20 overflow-hidden">
+    <section className="section-invert invert-tone-b bg-t-dark2 border-t border-white/8 py-14 lg:py-20 overflow-hidden">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
 

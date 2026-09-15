@@ -2,16 +2,16 @@
 
 /* ── Day Mode defaults ────────────────────────────── */
 :root {
-  --c-bg:       #f0ede8;
-  --c-bg-alt:   #f7f4ef;
-  --c-dark:     #1a1c18;
-  --c-dark2:    #1b2019;
+  --c-bg:       #eef1f5;
+  --c-bg-alt:   #f7f9fb;
+  --c-dark:     #121d2f;
+  --c-dark2:    #16233a;
   --c-accent:   #a5842d; /* deepened for legible contrast on light surfaces (WCAG AA-large) */
   --c-accent-h: #d4b878;
-  --c-text:     #1a1c18;
-  --c-muted:    #8a8278;
-  --c-border:   #e0d8cc;
-  --c-border2:  #d0c8bc;
+  --c-text:     #121d2f;
+  --c-muted:    #6e7a8c;
+  --c-border:   #d8dee7;
+  --c-border2:  #c7d0dc;
   --c-card:     #ffffff;
 }
 
@@ -57,32 +57,32 @@ html.theme-switch *::after {
    sufficient; we override the generated classes here)
 ══════════════════════════════════════════════════ */
 html.night body {
-  background-color: #1a1c18;
-  color: #d4cec6;
+  background-color: #121d2f;
+  color: #cdd6e3;
 }
 
 /* Light section backgrounds → mid-dark */
-html.night .bg-t-bg     { background-color: #1a1c18; }
-html.night .bg-t-bg-alt { background-color: #1e2019; }
-html.night .bg-t-card   { background-color: #252720; }
+html.night .bg-t-bg     { background-color: #121d2f; }
+html.night .bg-t-bg-alt { background-color: #162235; }
+html.night .bg-t-card   { background-color: #1c2a40; }
 
 /* Dark section backgrounds → deeper dark */
-html.night .bg-t-dark  { background-color: #131410; }
-html.night .bg-t-dark2 { background-color: #141612; }
+html.night .bg-t-dark  { background-color: #0c1523; }
+html.night .bg-t-dark2 { background-color: #0e1826; }
 
 /* Text */
-html.night .text-t-text  { color: #d4cec6; }
-html.night .text-t-muted { color: #7a7268; }
+html.night .text-t-text  { color: #cdd6e3; }
+html.night .text-t-muted { color: #74819a; }
 
 /* Borders */
-html.night .border-t-border  { border-color: #2e2c28; }
-html.night .border-t-border2 { border-color: #282624; }
+html.night .border-t-border  { border-color: #26334a; }
+html.night .border-t-border2 { border-color: #1f2c42; }
 
 /* Card shadows in night mode */
 html.night .journal-card,
 html.night .resource-card,
 html.night .partner-card {
-  border: 1px solid #2e2c28;
+  border: 1px solid #26334a;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
@@ -133,35 +133,35 @@ html.night .partner-card {
 
 /* Day mode backgrounds */
 .hero-section .hero-bg-base {
-  background-color: #f0ede8;
+  background-color: #eef1f5;
 }
 .hero-section .hero-bg-grad-1 {
-  background: linear-gradient(to bottom right, #f7f4ef, #ebe6de 50%, #e4ddd4);
+  background: linear-gradient(to bottom right, #f7f9fb, #e9edf3 50%, #dfe5ee);
 }
 .hero-section .hero-bg-grad-2 {
-  background: linear-gradient(to right, #f0ede8, rgba(240, 237, 232, 0.85) 45%, transparent);
+  background: linear-gradient(to right, #eef1f5, rgba(238, 241, 245, 0.85) 45%, transparent);
 }
 .hero-section .hero-bg-grad-3 {
-  background: linear-gradient(to top, rgba(240, 237, 232, 0.9), transparent 40%, rgba(247, 244, 239, 0.5));
+  background: linear-gradient(to top, rgba(238, 241, 245, 0.9), transparent 40%, rgba(247, 249, 251, 0.5));
 }
 
 /* Day mode portrait blends */
 .hero-section .hero-portrait-blend-l {
-  background: linear-gradient(to right, #f0ede8, rgba(240, 237, 232, 0.42) 30%, transparent 58%);
+  background: linear-gradient(to right, #eef1f5, rgba(238, 241, 245, 0.42) 30%, transparent 58%);
 }
 .hero-section .hero-portrait-blend-b {
-  background: linear-gradient(to top, #f0ede8, rgba(240, 237, 232, 0.16) 24%, transparent 46%);
+  background: linear-gradient(to top, #eef1f5, rgba(238, 241, 245, 0.16) 24%, transparent 46%);
 }
 .hero-section .hero-portrait-blend-t {
-  background: linear-gradient(to bottom, rgba(247, 244, 239, 0.45), transparent 20%);
+  background: linear-gradient(to bottom, rgba(247, 249, 251, 0.45), transparent 20%);
 }
 
 /* Day mode text */
-.hero-section .hero-text-primary { color: #1a1c18; }
-.hero-section .hero-text-secondary { color: #4a4540; }
-.hero-section .hero-text-muted { color: #8a8278; }
-.hero-section .hero-trust-title { color: #1a1c18; }
-.hero-section .hero-trust-desc { color: #4a4540; }
+.hero-section .hero-text-primary { color: #121d2f; }
+.hero-section .hero-text-secondary { color: #414f63; }
+.hero-section .hero-text-muted { color: #6e7a8c; }
+.hero-section .hero-trust-title { color: #121d2f; }
+.hero-section .hero-trust-desc { color: #414f63; }
 
 /* Day mode: this block sits on the photo, over both bright snow and the
    guide's dark jacket, so it needs its own surface to stay readable.
@@ -174,46 +174,46 @@ html:not(.night) .hero-section .hero-trust-panel::before {
   position: absolute;
   inset: -24px -22px;
   z-index: -1;
-  background: rgba(247, 244, 239, 0.82);
+  background: rgba(247, 249, 251, 0.82);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(26, 28, 24, 0.07);
-  box-shadow: 0 4px 24px rgba(26, 28, 24, 0.06);
+  border: 1px solid rgba(18, 29, 47, 0.07);
+  box-shadow: 0 4px 24px rgba(18, 29, 47, 0.06);
 }
 
-.hero-section .hero-story-link { color: #4a4540; }
-.hero-section .hero-story-link:hover { color: #1a1c18; }
+.hero-section .hero-story-link { color: #414f63; }
+.hero-section .hero-story-link:hover { color: #121d2f; }
 .hero-section .hero-story-ring {
-  border-color: rgba(26, 28, 24, 0.25);
-  color: #1a1c18;
+  border-color: rgba(18, 29, 47, 0.25);
+  color: #121d2f;
 }
 .hero-section .hero-story-link:hover .hero-story-ring {
-  border-color: rgba(26, 28, 24, 0.55);
+  border-color: rgba(18, 29, 47, 0.55);
 }
 
 /* Night mode backgrounds */
 html.night .hero-section .hero-bg-base {
-  background-color: #1e2820;
+  background-color: #16243c;
 }
 html.night .hero-section .hero-bg-grad-1 {
-  background: linear-gradient(to bottom right, #1a1c18, rgba(42, 52, 40, 0.8) 50%, rgba(58, 64, 48, 0.6));
+  background: linear-gradient(to bottom right, #121d2f, rgba(28, 42, 66, 0.8) 50%, rgba(40, 58, 88, 0.6));
 }
 html.night .hero-section .hero-bg-grad-2 {
-  background: linear-gradient(to right, #1a1c18, rgba(26, 28, 24, 0.8) 45%, transparent);
+  background: linear-gradient(to right, #121d2f, rgba(18, 29, 47, 0.8) 45%, transparent);
 }
 html.night .hero-section .hero-bg-grad-3 {
-  background: linear-gradient(to top, rgba(26, 28, 24, 0.8), transparent 40%, rgba(26, 28, 24, 0.5));
+  background: linear-gradient(to top, rgba(18, 29, 47, 0.8), transparent 40%, rgba(18, 29, 47, 0.5));
 }
 
 /* Night mode portrait blends */
 html.night .hero-section .hero-portrait-blend-l {
-  background: linear-gradient(to right, #1a1c18, rgba(26, 28, 24, 0.4) 35%, transparent);
+  background: linear-gradient(to right, #121d2f, rgba(18, 29, 47, 0.4) 35%, transparent);
 }
 html.night .hero-section .hero-portrait-blend-b {
-  background: linear-gradient(to top, #1a1c18, rgba(26, 28, 24, 0.2) 30%, transparent);
+  background: linear-gradient(to top, #121d2f, rgba(18, 29, 47, 0.2) 30%, transparent);
 }
 html.night .hero-section .hero-portrait-blend-t {
-  background: linear-gradient(to bottom, rgba(26, 28, 24, 0.6), transparent 25%);
+  background: linear-gradient(to bottom, rgba(18, 29, 47, 0.6), transparent 25%);
 }
 
 /* Night mode text */
@@ -237,9 +237,87 @@ html.night .hero-section .hero-story-link:hover .hero-story-ring {
    when it gains a dark background. The white nav colours only
    read on the dark states (scrolled, or night mode), so the
    day-mode transparent header gets dark text instead. */
-html:not(.night) .site-header:not(.is-scrolled) .nav-brand      { color: #1a1c18; }
-html:not(.night) .site-header:not(.is-scrolled) .nav-brand-sub  { color: #6f675d; }
-html:not(.night) .site-header:not(.is-scrolled) .nav-link       { color: #3a3833; }
-html:not(.night) .site-header:not(.is-scrolled) .nav-link:hover { color: #1a1c18; }
-html:not(.night) .site-header:not(.is-scrolled) .nav-ctl        { color: #55504a; }
-html:not(.night) .site-header:not(.is-scrolled) .nav-ctl:hover  { color: var(--c-accent); }
+html:not(.night) .site-header .nav-brand      { color: #121d2f; }
+html:not(.night) .site-header .nav-brand-sub  { color: #67738a; }
+html:not(.night) .site-header .nav-link       { color: #35425a; }
+html:not(.night) .site-header .nav-link:hover { color: #121d2f; }
+html:not(.night) .site-header .nav-ctl        { color: #55617a; }
+html:not(.night) .site-header .nav-ctl:hover  { color: var(--c-accent); }
+
+/* ══════════════════════════════════════════════════
+   DAY MODE — sections that are dark in both themes
+   Philosophy, Credentials, Conditions, CTA, Footer and
+   the sub-page header were built as dark bands with
+   white text. In day mode they become light bands, so
+   every white-on-dark utility inside them is remapped
+   to the navy scale. Night mode is untouched.
+══════════════════════════════════════════════════ */
+html:not(.night) .section-invert.invert-tone-a { background-color: #f7f9fb; }
+html:not(.night) .section-invert.invert-tone-b { background-color: #eef1f5; }
+html:not(.night) .section-invert { border-color: rgba(18, 29, 47, 0.1); }
+
+/* Text scale */
+html:not(.night) .section-invert .text-white      { color: #121d2f; }
+html:not(.night) .section-invert .text-white\/80  { color: rgba(18, 29, 47, 0.78); }
+html:not(.night) .section-invert .text-white\/65  { color: rgba(18, 29, 47, 0.64); }
+html:not(.night) .section-invert .text-white\/60  { color: rgba(18, 29, 47, 0.62); }
+html:not(.night) .section-invert .text-white\/55  { color: rgba(18, 29, 47, 0.62); }
+html:not(.night) .section-invert .text-white\/50  { color: rgba(18, 29, 47, 0.58); }
+html:not(.night) .section-invert .text-white\/45  { color: rgba(18, 29, 47, 0.56); }
+html:not(.night) .section-invert .text-white\/40  { color: rgba(18, 29, 47, 0.54); }
+html:not(.night) .section-invert .text-white\/35  { color: rgba(18, 29, 47, 0.52); }
+html:not(.night) .section-invert .text-white\/30  { color: rgba(18, 29, 47, 0.48); }
+html:not(.night) .section-invert .text-white\/20  { color: rgba(18, 29, 47, 0.42); }
+html:not(.night) .section-invert .hover\:text-white:hover     { color: #121d2f; }
+html:not(.night) .section-invert .hover\:text-white\/65:hover { color: rgba(18, 29, 47, 0.8); }
+
+/* Rules, dividers and hairlines */
+html:not(.night) .section-invert .border-white\/50 { border-color: rgba(18, 29, 47, 0.32); }
+html:not(.night) .section-invert .border-white\/15 { border-color: rgba(18, 29, 47, 0.14); }
+html:not(.night) .section-invert .border-white\/10 { border-color: rgba(18, 29, 47, 0.11); }
+html:not(.night) .section-invert .border-white\/8  { border-color: rgba(18, 29, 47, 0.09); }
+html:not(.night) .section-invert .border-white\/6  { border-color: rgba(18, 29, 47, 0.08); }
+html:not(.night) .section-invert .hover\:border-white:hover { border-color: rgba(18, 29, 47, 0.6); }
+/* `divide-*` colours the children, and the class may be breakpoint-prefixed */
+html:not(.night) .section-invert [class*="divide-white/"] > * { border-color: rgba(18, 29, 47, 0.09); }
+
+/* Fills: the translucent white cards become real white cards */
+html:not(.night) .section-invert .bg-white\/5  { background-color: #ffffff; }
+html:not(.night) .section-invert .bg-white\/15 { background-color: rgba(18, 29, 47, 0.2); }
+html:not(.night) .section-invert .hover\:bg-white\/8:hover  { background-color: rgba(18, 29, 47, 0.04); }
+html:not(.night) .section-invert .hover\:bg-white\/10:hover { background-color: rgba(18, 29, 47, 0.06); }
+html:not(.night) .section-invert .condition-card {
+  border-color: rgba(18, 29, 47, 0.1);
+  box-shadow: 0 1px 3px rgba(18, 29, 47, 0.05);
+}
+
+/* Avalanche status: the 400-weights are tuned for a dark bed and wash out
+   on light, so day mode uses the 700-weights of the same hues. */
+html:not(.night) .section-invert .text-emerald-400 { color: #047857; }
+html:not(.night) .section-invert .text-amber-400   { color: #b45309; }
+html:not(.night) .section-invert .text-orange-400  { color: #c2410c; }
+html:not(.night) .section-invert .text-red-400     { color: #b91c1c; }
+html:not(.night) .section-invert .bg-emerald-400   { background-color: #059669; }
+html:not(.night) .section-invert .bg-amber-400     { background-color: #d97706; }
+html:not(.night) .section-invert .bg-orange-400    { background-color: #ea580c; }
+html:not(.night) .section-invert .bg-red-400       { background-color: #dc2626; }
+
+/* CTA: drop the four stacked dark atmosphere layers, use one light wash */
+html:not(.night) .cta-layer { display: none; }
+html:not(.night) #connect.section-invert {
+  background-image: radial-gradient(
+    ellipse 60% 55% at 50% 50%,
+    #ffffff 0%,
+    rgba(238, 241, 245, 0) 100%
+  );
+}
+
+/* Navbar: scrolled bar and mobile drawer follow the page into light */
+html:not(.night) .site-header.is-scrolled {
+  background-color: rgba(247, 249, 251, 0.95);
+  box-shadow: 0 1px 2px rgba(18, 29, 47, 0.08), 0 6px 20px rgba(18, 29, 47, 0.06);
+}
+html:not(.night) .nav-drawer {
+  background-color: rgba(247, 249, 251, 0.98);
+  border-top-color: rgba(18, 29, 47, 0.1);
+}
