@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, Mountain } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { navItems } from "@/data/navigation";
 import Button from "@/components/ui/Button";
+import Logo from "@/components/ui/Logo";
 
 function MoonIcon() {
   return (
@@ -59,19 +60,11 @@ export default function Navbar() {
       }`}
     >
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
-        <div className="flex items-center justify-between h-[72px]">
+        <div className="flex items-center justify-between h-[92px]">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 flex-shrink-0">
-            <Mountain size={22} className="text-t-accent" strokeWidth={1.5} />
-            <div className="leading-none">
-              <span className="nav-brand block text-white font-serif text-[15px] font-semibold tracking-wider">
-                NORBERT
-              </span>
-              <span className="nav-brand-sub block text-white/50 font-sans text-[9px] tracking-[0.2em] uppercase mt-0.5">
-                Mountain Guide
-              </span>
-            </div>
+          <Link href="/" className="flex items-center flex-shrink-0" aria-label="Norb.Rocks — home">
+            <Logo heightClass="h-16 lg:h-[72px]" preload />
           </Link>
 
           {/* Desktop nav */}

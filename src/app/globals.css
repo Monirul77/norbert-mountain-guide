@@ -36,7 +36,7 @@
 
 /* ── Global base ─────────────────────────────────── */
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 88px; } /* clear the fixed navbar on anchor jumps */
+html { scroll-behavior: smooth; scroll-padding-top: 108px; } /* clear the fixed navbar on anchor jumps */
 body { background-color: var(--c-bg); color: var(--c-text); }
 
 /* ── Smooth theme transition ──────────────────────── */
@@ -237,8 +237,6 @@ html.night .hero-section .hero-story-link:hover .hero-story-ring {
    when it gains a dark background. The white nav colours only
    read on the dark states (scrolled, or night mode), so the
    day-mode transparent header gets dark text instead. */
-html:not(.night) .site-header .nav-brand      { color: #121d2f; }
-html:not(.night) .site-header .nav-brand-sub  { color: #67738a; }
 html:not(.night) .site-header .nav-link       { color: #35425a; }
 html:not(.night) .site-header .nav-link:hover { color: #121d2f; }
 html:not(.night) .site-header .nav-ctl        { color: #55617a; }
@@ -321,3 +319,12 @@ html:not(.night) .nav-drawer {
   background-color: rgba(247, 249, 251, 0.98);
   border-top-color: rgba(18, 29, 47, 0.1);
 }
+
+/* ── Brand mark ───────────────────────────────────
+   Both variants ship in the markup and CSS picks one, so the
+   correct mark is painted before hydration applies .night. */
+/* Qualified with `img` so these outrank Tailwind preflight's own
+   `img { display: block }` on specificity rather than on source order. */
+img.logo-night { display: none; }
+html.night img.logo-day   { display: none; }
+html.night img.logo-night { display: block; }

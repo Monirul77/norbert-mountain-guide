@@ -1,4 +1,4 @@
-import { Mountain } from "lucide-react";
+import Logo from "@/components/ui/Logo";
 
 function InstagramIcon() {
   return (
@@ -32,16 +32,11 @@ export default function Footer() {
         {/* Main footer row */}
         <div className="flex flex-col md:flex-row items-center justify-between py-10 md:py-12 gap-8">
           {/* Logo + tagline */}
-          <div className="flex items-center gap-3.5">
-            <Mountain size={22} className="text-t-accent" strokeWidth={1.5} />
-            <div>
-              <span className="block text-white font-serif text-[15px] font-semibold tracking-wider">
-                NORBERT
-              </span>
-              <span className="block text-white/40 font-sans text-[10px] tracking-widest uppercase mt-1">
-                Based in the Alps. Guiding worldwide.
-              </span>
-            </div>
+          <div className="flex flex-col items-center md:items-start gap-2.5">
+            <Logo heightClass="h-20 lg:h-24" />
+            <span className="block text-white/40 font-sans text-[10px] tracking-widest uppercase">
+              Based in the Alps. Guiding worldwide.
+            </span>
           </div>
 
           {/* Social icons */}

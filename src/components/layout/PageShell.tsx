@@ -32,7 +32,7 @@ export default function PageShell({
     <main>
       <Navbar />
 
-      <header className="section-invert invert-tone-a bg-t-dark pt-[128px] pb-16 lg:pb-20">
+      <header className="section-invert invert-tone-a bg-t-dark pt-[148px] pb-16 lg:pb-20">
         <div className={`${containerClass} mx-auto px-6`}>
           <Link
             href="/"
