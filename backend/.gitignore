@@ -1,0 +1,27 @@
+# dependencies
+/node_modules
+
+# build output
+/dist
+*.tsbuildinfo
+
+# env files — never commit real secrets
+.env*
+!.env.example
+
+# local SQLite database (added in Phase 1)
+/data
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# testing
+/coverage
+
+# logs
+*.log
+npm-debug.log*
+
+# misc
+.DS_Store

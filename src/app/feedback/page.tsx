@@ -1,8 +1,17 @@
 "use client";
 
 import FormPageShell from "@/components/forms/FormPageShell";
-import { FormField, TextInput, SelectField, TextArea, CheckboxField } from "@/components/forms/Fields";
+import {
+  FormField,
+  TextInput,
+  SelectField,
+  TextArea,
+  CheckboxField,
+  AntiSpamFields,
+} from "@/components/forms/Fields";
+import FormStatus from "@/components/forms/FormStatus";
 import Button from "@/components/ui/Button";
+import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { expeditions } from "@/data/expeditions";
 
 const expeditionOptions = [...expeditions.map((e) => e.title), "General feedback"];
@@ -10,44 +19,71 @@ const ratingOptions = ["Excellent", "Very good", "Good", "Fair", "Poor"];
 const recommendOptions = ["Yes, definitely", "Probably", "Not sure", "No"];
 
 export default function FeedbackPage() {
+  const { status, message, isSubmitting, handleSubmit, fieldError } = useFormSubmit("/api/v1/feedback");
+
   return (
     <FormPageShell
       eyebrow="Feedback"
       title="Share your experience."
       subtitle="Your reflections help me keep improving every journey. Thank you for taking a moment to share them."
     >
-      <form onSubmit={(e) => e.preventDefault()} className="grid sm:grid-cols-2 gap-6">
-        <FormField label="Name" htmlFor="name">
-          <TextInput id="name" placeholder="Your name (optional)" />
+      <form onSubmit={handleSubmit} noValidate className="grid sm:grid-cols-2 gap-6">
+        <AntiSpamFields />
+
+        <FormField label="Name" htmlFor="name" error={fieldError("name")}>
+          <TextInput id="name" placeholder="Your name (optional)" error={fieldError("name")} />
         </FormField>
 
-        <FormField label="Email" htmlFor="email">
-          <TextInput id="email" type="email" placeholder="Optional" />
+        <FormField label="Email" htmlFor="email" error={fieldError("email")}>
+          <TextInput id="email" type="email" placeholder="Optional" error={fieldError("email")} />
         </FormField>
 
-        <FormField label="Which expedition?" htmlFor="expedition">
-          <SelectField id="expedition" options={expeditionOptions} placeholder="Select an expedition" />
+        <FormField label="Which expedition?" htmlFor="expedition" error={fieldError("expedition")}>
+          <SelectField
+            id="expedition"
+            options={expeditionOptions}
+            placeholder="Select an expedition"
+            error={fieldError("expedition")}
+          />
         </FormField>
 
-        <FormField label="Overall experience" htmlFor="rating">
-          <SelectField id="rating" options={ratingOptions} placeholder="Select a rating" />
+        <FormField label="Overall experience" htmlFor="rating" error={fieldError("rating")}>
+          <SelectField
+            id="rating"
+            options={ratingOptions}
+            placeholder="Select a rating"
+            error={fieldError("rating")}
+          />
         </FormField>
 
         <div className="sm:col-span-2">
-          <FormField label="What went well?" htmlFor="positives">
-            <TextArea id="positives" placeholder="The moments that stayed with you…" />
+          <FormField label="What went well?" htmlFor="positives" error={fieldError("positives")}>
+            <TextArea id="positives" placeholder="The moments that stayed with you…" error={fieldError("positives")} />
           </FormField>
         </div>
 
         <div className="sm:col-span-2">
-          <FormField label="What could be better?" htmlFor="improvements">
-            <TextArea id="improvements" placeholder="Anything I could improve…" />
+          <FormField label="What could be better?" htmlFor="improvements" error={fieldError("improvements")}>
+            <TextArea
+              id="improvements"
+              placeholder="Anything I could improve…"
+              error={fieldError("improvements")}
+            />
           </FormField>
         </div>
 
         <div className="sm:col-span-2">
-          <FormField label="Would you recommend a trip with Norbert?" htmlFor="recommend">
-            <SelectField id="recommend" options={recommendOptions} placeholder="Select an answer" />
+          <FormField
+            label="Would you recommend a trip with Norbert?"
+            htmlFor="recommend"
+            error={fieldError("recommend")}
+          >
+            <SelectField
+              id="recommend"
+              options={recommendOptions}
+              placeholder="Select an answer"
+              error={fieldError("recommend")}
+            />
           </FormField>
         </div>
 
@@ -58,9 +94,10 @@ export default function FeedbackPage() {
           />
         </div>
 
-        <div className="sm:col-span-2 pt-2">
-          <Button variant="gold" size="lg" type="submit">
-            Send Feedback
+        <div className="sm:col-span-2 pt-2 flex flex-col gap-4">
+          <FormStatus status={status} message={message} />
+          <Button variant="gold" size="lg" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Sending…" : "Send Feedback"}
           </Button>
         </div>
       </form>

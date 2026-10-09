@@ -1,0 +1,719 @@
+# Norbert Mountain Guide — Backend
+
+API service for the Norbert Mountain Guide website. The frontend is a Next.js
+**static export** (`output: "export"`), so it is served from a different origin
+and talks to this service over CORS. That is why exact-origin allowlisting is
+load-bearing rather than optional.
+
+**Status: Phase 5 — all four form endpoints live.** `POST /api/v1/registrations`,
+`/api/v1/feedback`, `/api/v1/skill-assessments` and `/api/v1/waivers` all
+validate, persist, email and respond end-to-end. The waiver endpoint
+additionally encrypts medical data at rest, renders an immutable signed PDF,
+and enforces append-only storage — see "Waiver endpoint" and "Waiver
+compliance notes" below.
+
+## Prerequisites
+
+- **Node.js 22 or newer** (`node -v`)
+- npm 10+
+- Docker Desktop — optional, only for the Mailpit mail catcher used with `EMAIL_TRANSPORT=smtp`
+
+## Installation
+
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env
+npm run db:migrate
+```
+
+On bash/macOS/Linux use `cp .env.example .env`.
+
+`npm run db:migrate` creates `data/norbert.sqlite` along with the `data/`
+directory. Both are gitignored — the database is local state, never committed.
+
+The defaults in `.env.example` are safe for local development. `.env` is
+gitignored — never commit real secrets.
+
+## Running the development server
+
+```powershell
+npm run dev
+```
+
+`tsx watch` reloads on change. The server listens on `http://localhost:4000`
+with human-readable (pino-pretty) logs when `NODE_ENV=development`.
+
+## Testing the endpoints
+
+```powershell
+curl.exe http://localhost:4000/healthz
+# {"ok":true,"status":"healthy"}
+
+curl.exe http://localhost:4000/readyz
+# {"ok":true,"status":"ready","checks":{"database":{"status":"ok", ...}}}
+```
+
+`/readyz` queries a real table, so it returns **503** when the database is
+missing, locked or simply not migrated yet. `/healthz` stays 200 in that case —
+the process is alive, it just cannot serve traffic.
+
+PowerShell note: use `curl.exe`, not `curl` — the latter is an alias for
+`Invoke-WebRequest`, which takes different arguments.
+
+Errors always use one envelope:
+
+```json
+{ "ok": false, "error": { "code": "NOT_FOUND", "message": "..." }, "requestId": "..." }
+```
+
+A validation error additionally carries `fieldErrors`, keyed by wire field
+name — see "Form endpoints" below. Try a real submission:
+
+```powershell
+curl.exe -X POST http://localhost:4000/api/v1/registrations `
+  -H "content-type: application/json" `
+  -d '{"name":"Anna","email":"anna@example.at","consent":true}'
+```
+
+## Tests, type checking and the production build
+
+```powershell
+npm run db:generate # drizzle-kit: regenerate migrations after editing schema.ts
+npm run db:migrate  # apply pending migrations
+npm run db:studio   # browse the database in drizzle-studio
+npm run typecheck   # tsc --noEmit
+npm test            # vitest run
+npm run test:watch  # vitest in watch mode
+npm run build       # tsc -> dist/
+npm start           # node dist/index.js
+```
+
+Tests drive the app through Fastify's `app.inject()`, so nothing binds a port
+and no `.env` file is read — `buildApp({ env, database })` takes its config and
+its database handle as arguments. Every test runs against a throwaway
+`:memory:` database that is migrated from the same `drizzle/` files as
+production, so the tests exercise the real schema and the real triggers.
+
+## Form validation
+
+Each form has a module under `src/modules/<form>/` exporting:
+
+- a **wire schema** (`z.object({...}).strict()`) using the exact field names
+  the frontend submits — including hyphenated names (`ec-name`, `ec-phone`)
+  and indexed checkbox names (`ack-0`..`ack-3`, `skill-0`..`skill-4`). Strict,
+  so an unrecognized field is rejected rather than silently dropped.
+- a `toXDomain()` mapper that runs **only after validation succeeds**,
+  converting the wire shape into the camelCase domain shape the database
+  expects (`src/db/schema.ts`).
+- a `parseX()` convenience function combining both, throwing a 422 `AppError`
+  on failure.
+
+A validation failure's `fieldErrors` are keyed by the **original wire field
+name** (see `src/lib/errors.ts`), so a frontend form can map an error straight
+back onto the input by its `id` — no translation table needed.
+
+`expedition` is deliberately a free-form string, not a closed enum: its
+options come from `frontend/src/data/expeditions.ts`, and adding a trip there
+should never require a matching backend deploy just to stop the field 422ing.
+Every other select field (`group`, `experience`, `rating`, `recommend`,
+`ability`, `years`, `avalanche`, `elevation`, `fitness`) is a strict
+`z.enum(...)`, mirrored byte-for-byte — en-dashes included — from the
+frontend in `src/lib/formOptions.ts`.
+
+A checkbox (`src/lib/normalize.ts`'s `checkboxField`) never fails validation:
+a native HTML checkbox that is left unticked is simply absent from submitted
+form data, so "missing" is normalized to `false`, not rejected. The same
+module's `collectIndexed()` gathers a fixed-length run of indexed fields
+(`ack-0..3`, `skill-0..4`) into a positional boolean array, preserving order.
+
+### Spam signals
+
+`src/lib/honeypot.ts`'s `checkForSpam()` evaluates two independent signals —
+deliberately **outside** of Zod validation, so a spam hit never surfaces as a
+422 that would teach a bot which field to fix:
+
+- `website` — a hidden field real users never see. Any non-blank value is spam.
+- `_t` — a client-set render timestamp; a submission completed in under 2.5
+  seconds (`MIN_FORM_FILL_MS`) is treated as spam.
+
+A route handler is expected to call this once validation succeeds and, if it
+reports spam, respond with an ordinary-looking success and silently discard
+the submission — never persisting it and never revealing which signal tripped.
+
+### Rate limiting
+
+`src/lib/rateLimits.ts` defines the per-route configuration each route handler
+attaches via Fastify's `config.rateLimit`: `FORM_RATE_LIMIT` (5 / 10 minutes)
+for registration, feedback and skill assessment, and the tighter
+`WAIVER_RATE_LIMIT` (3 / hour) for waivers. These sit inside the global
+100/15-minute backstop already registered in `src/app.ts`.
+
+### Keeping medical data out of the logs
+
+The waiver's `medical` field is special-category health data. Two independent
+layers keep it out of the log stream:
+
+1. `src/app.ts`'s request serializer never includes the request body at all —
+   so it can't appear in Fastify's own access log regardless of content.
+2. `src/lib/logging.ts`'s `redactSensitiveFields()` is there for a handler
+   that legitimately wants to log "submission received" with the other field
+   data, for operability — it replaces `medical` with a placeholder before the
+   log call.
+
+`test/security.test.ts` proves this end-to-end: it builds a real app with its
+log output captured, submits a payload containing a medical-notes secret
+through a handler that deliberately logs the submitted fields, and asserts the
+secret never appears in the captured log text.
+
+## Database
+
+SQLite via Drizzle ORM. SQLite has no uuid, boolean, array, inet or timestamptz
+types, so the schema uses these conventions throughout:
+
+| Concept | Storage |
+| --- | --- |
+| id | `TEXT` holding a v4 UUID generated in the application |
+| timestamp | `TEXT` holding an ISO-8601 UTC string |
+| boolean | `INTEGER` 0/1 |
+| list | JSON-encoded `TEXT` |
+| IP address | `TEXT` |
+| binary | `BLOB` |
+
+Tables: `registrations`, `feedback_submissions`, `skill_assessments`, `waivers`
+and `audit_log`.
+
+Two columns exist specifically to survive content edits. `skill_assessments`
+stores `skills_labels` alongside `skills`, and `waivers` stores
+`acknowledgement_texts` alongside `acknowledgements`. Without those snapshots,
+rewording a checkbox on the website would silently change the meaning of every
+record already in the database.
+
+### Waiver immutability
+
+A signed waiver is a legal record. Migration `0001_waiver_append_only.sql`
+installs SQLite triggers that make `waivers` and `audit_log` append-only:
+deletes always abort, and an update aborts unless the only columns that changed
+are
+
+- `notification_sent_at`, `autoresponse_sent_at`, `email_error` — email bookkeeping
+- `medical_*` — so a GDPR erasure can crypto-shred the health data, and a key
+  rotation can re-wrap it
+- `erasure_requested_at`, `erased_at` — the erasure trail itself
+
+The trigger compares with `IS NOT` rather than `<>`, because in SQLite
+`NULL <> NULL` is NULL — a falsy result that would let a protected column be
+quietly nulled out. The test suite covers that case explicitly.
+
+The guard lives in the database, not in application code, so it holds even
+against a direct `sqlite3` session.
+
+### Migrations
+
+Migrations live in `drizzle/` and are applied in order. Editing
+`src/db/schema.ts` means running `npm run db:generate` to produce a new
+migration; never edit an applied one.
+
+Migrations run automatically at boot in development and test, and **not** in
+production — there, run `npm run db:migrate` as an explicit deploy step so a
+schema change is never an accident of restarting a process.
+
+## Email
+
+Every form has a module under `src/lib/email/templates/` exporting:
+
+- `render<Form>GuideNotification(domain, meta)` and
+  `render<Form>UserConfirmation(domain, meta)` - each returns
+  `{ subject, text, html }`. Every template renders BOTH bodies; there is no
+  HTML-only or text-only path, so no recipient's mail client is left with a
+  broken message.
+- `build<Form>Emails(domain, meta, env)` - assembles the full `EmailMessage`s
+  (to/from/replyTo) ready for `sendTransactionalEmails`. The guide's message
+  has `replyTo` set to the submitter's address, so replying to the
+  notification reaches them directly; the confirmation's `replyTo` is the
+  guide's own address.
+
+Two forms have a wrinkle worth knowing about:
+
+- **Feedback** marks neither `name` nor `email` as required (see
+  `frontend/src/app/feedback/page.tsx`), so `buildFeedbackEmails` returns
+  `user: undefined` when no email was given - there is nothing to confirm to.
+- **Waiver** collects no email address at all (its form has no email field).
+  `buildWaiverEmails` therefore only ever returns a `guide` message;
+  `renderWaiverUserConfirmation` still exists and is tested, so a recipient
+  address has somewhere to plug into once one exists - a frontend change
+  adding an email field, paired with the already-built and tested
+  `recipientEmail`/`pdf` options on `buildWaiverEmails()` - without touching
+  the template.
+
+### Keeping the waiver's medical notes out of every email
+
+The waiver carries special-category health data (`medical`). This is made
+structurally hard to leak, not just policy: `WaiverNotificationData` (what the
+waiver templates actually receive) has **no field capable of holding the
+medical text** - only `medicalInfoProvided: boolean`. The one place a full
+`WaiverDomain` (which does carry the raw text) is narrowed down to that shape
+is `toWaiverNotificationData()`; nothing downstream of it can embed what it
+was never given. The guide notification states explicitly that "the full
+signed record, including any medical information declared, is not included in
+this email" - the complete signed copy instead lives only in the database, as
+an encrypted column plus an access-logged PDF (see "Waiver endpoint" below).
+
+### Transports
+
+`src/lib/email/transports/console.ts` logs the fully rendered message instead
+of sending it - the default everywhere except a real deployment (`console` on
+`EMAIL_TRANSPORT`), and always used in tests, so the suite never depends on
+network access.
+
+`src/lib/email/transports/smtp.ts` wraps Nodemailer. Points at Mailpit in
+development (port 1025, no auth) and at a real provider in production via the
+same `MAIL_*` settings - `auth` is only included when both `MAIL_USER` and
+`MAIL_PASS` are set, since sending an empty credential to some servers is
+worse than sending none.
+
+`src/lib/email/transports/disabled.ts` (`disabled` on `EMAIL_TRANSPORT`) is a
+stricter no-op than `console`: it never sends, never requires any `MAIL_*`
+value to be set, and - unlike `console` - never logs the message body either,
+only that a send was skipped. It exists for a development phase with no SMTP
+server, Gmail account or any other provider reachable at all, where even
+`console`'s dev-visibility logging is more than is wanted. Every route still
+validates and persists normally under `disabled` - email is the only thing
+that changes. A skipped send is reported through `EmailSendInfo.skipped`,
+which `sendTransactionalEmails` treats as neither a success nor a failure:
+`notificationSentAt`/`autoresponseSentAt` correctly stay `null` (nothing was
+sent), and - unlike a real SMTP failure - `emailError` also stays `null`,
+because turning email off on purpose is not a delivery problem (see
+`summarizeEmailFailures` in `src/lib/submissionHelpers.ts`, and
+`test/routes/disabledEmail.test.ts` for this proven against all four routes
+through the real transport factory, not a test fake). `disabled` is rejected
+at boot in production for the same reason `console` is - see "Environment
+variables" below.
+
+`createEmailTransport(env, logger)` in `src/lib/email/index.ts` picks between
+the three; `src/app.ts` constructs it once at boot and exposes it as
+`app.email` (constructing it never opens a connection - Nodemailer is lazy,
+so this is safe even when `EMAIL_TRANSPORT=smtp` points at a server that
+isn't running yet; only an actual `send()` or `verify()` call touches the
+network).
+
+### Sending without losing a submission to a mail blip
+
+`sendTransactionalEmails(transport, logger, messages)` in
+`src/lib/email/index.ts` sends every message independently via
+`Promise.allSettled` and **never throws**. A submission is persisted (Phase
+4-5) before any email is attempted, so a provider outage must never look like
+the submission itself failed - and one message failing (say, the
+autoresponder, if the guide's inbox briefly bounces) doesn't stop the other
+from being tried. Every outcome is logged: a success as `email.sent`, a
+failure as `email.send_failed` with the transport's own error message -
+never with the message's `text`/`html`, so a future template bug can't turn a
+delivery failure into a sensitive-data leak via the error log.
+
+## Form endpoints
+
+```
+POST /api/v1/registrations
+POST /api/v1/feedback
+POST /api/v1/skill-assessments
+```
+
+(`POST /api/v1/waivers` follows a different, stricter sequence — see "Waiver
+endpoint" below.) Each of the three routes above follows the same sequence, in
+`src/modules/<form>/<form>.routes.ts`:
+
+1. **Validate** the body against the form's wire schema (`strict()`, so an
+   unrecognized field is rejected). A failure throws the 422 `AppError` from
+   `src/lib/errors.ts`, which `src/app.ts`'s error handler turns into the
+   envelope below.
+2. **Check for spam** via `checkForSpam()` (`src/lib/honeypot.ts`). A hit
+   returns the *same* 201 success envelope a real submission gets, but the row
+   is never inserted and no email is ever sent — see "Spam handling" below.
+3. **Persist** the mapped domain object, plus `submissionIp`/`userAgent`,
+   into its table (`src/db/schema.ts`).
+4. **Email** the guide notification and (when the form has a usable address)
+   the user confirmation via `sendTransactionalEmails()`. Because that
+   function never throws, a mail failure updates the row's `emailError`
+   column but does not change the response — see "Email failure" below.
+5. **Respond** `201` with the success envelope, using the row's own `id` and
+   `createdAt` so the two always agree.
+
+### Success — `201`
+
+```json
+{ "ok": true, "data": { "id": "9724a081-...", "submittedAt": "2026-10-09T11:58:01.778Z", "message": "Thank you — ..." } }
+```
+
+### Validation failure — `422`
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Some fields need attention.",
+    "fieldErrors": { "email": ["Invalid email address"] }
+  },
+  "requestId": "e196ef51-..."
+}
+```
+
+`fieldErrors` is keyed by the exact **wire** field name — `ec-name`, `ack-2`,
+`skill-0` — never a camelCase guess, so a form page can index it directly by
+the same `id` it used as the field's `name`.
+
+### Spam handling
+
+A honeypot hit or a too-fast submission returns the identical `201` success
+envelope — a bot gets no signal that anything was detected — but:
+
+- nothing is inserted into the table (every route's test suite asserts a row
+  count of zero afterwards), and
+- `sendTransactionalEmails` is never called, so no email goes out either.
+
+### Email failure never fails the submission
+
+If `sendTransactionalEmails` reports a failure for either message, the row is
+still inserted and the response is still `201`; only the row's `emailError`
+column records what went wrong (via `summarizeEmailFailures()` in
+`src/lib/submissionHelpers.ts`), and `notificationSentAt`/`autoresponseSentAt`
+are left `null` for whichever message didn't go out. The two emails are
+independent: the guide notification failing doesn't stop the user
+confirmation from being attempted, and vice versa.
+
+Feedback's `email` field is optional, so when none was given there is no
+"autoresponder failed" case to report — `buildFeedbackEmails` returns no
+`user` message at all, and `autoresponseSentAt` simply stays `null` because it
+was never attempted, not because it failed.
+
+### Rate limiting
+
+All three routes carry `FORM_RATE_LIMIT` (5 requests / 10 minutes per IP —
+see `src/lib/rateLimits.ts`) via Fastify's per-route `config.rateLimit`, on
+top of the global 100/15-minute backstop. Each route has its own bucket: using
+up registration's quota does not affect feedback's.
+
+### Testing a route without a real mail server
+
+`test/helpers/buildTestApp.ts` builds a fully real app — real SQLite
+(in-memory, migrated), real validation, real rate limiting — with only the
+email transport swapped for `test/helpers/fakeEmailTransport.ts`, an in-memory
+fake that records every message and can be told to fail for a specific
+recipient (`email.failFor.set(address, reason)`). This is what
+`test/routes/*.test.ts` uses to assert both the success and the
+failure-without-losing-the-submission paths deterministically.
+
+## Waiver endpoint
+
+```
+POST /api/v1/waivers
+```
+
+A signed waiver is a legal record containing special-category health data, so
+its route (`src/modules/waiver/waiver.routes.ts`) follows a stricter,
+single-insert sequence instead of the plain form flow above:
+
+1. **Validate shape** against `waiverWireSchema` (`strict()`).
+2. **Check for spam** the same way the other forms do — a hit gets the
+   identical `201` success envelope, with nothing persisted or emailed.
+3. **Validate business rules** (`validateWaiverBusinessRules()` in
+   `waiver.schema.ts`), which Zod's shape validation can't express: all four
+   `ack-0`..`ack-3` must be `true`, and the typed `signature` must match `name`
+   (case/whitespace-insensitive). Failures come back as the same `422`
+   envelope, keyed by wire name (`ack-1`, `signature`).
+4. **Build the complete record before the first write** — this is the part
+   that differs most from the other three forms. `createWaiverRecord()`
+   (`waiver.service.ts`) does, in order:
+   - generate the row's UUID,
+   - encrypt `medical` with AES-256-GCM if present (`src/lib/crypto.ts`),
+     using the **row's own UUID as AAD** — so ciphertext can never be moved to
+     a different row and decrypt successfully there,
+   - compute a SHA-256 **canonical record hash** over only the legally
+     material fields (`waiver.record.ts`) — explicitly excluding medical text
+     in any form, plaintext or ciphertext; only a `medicalPresent: boolean`
+     is included,
+   - render the signed PDF (`waiver.pdf.ts`), which prints that hash,
+   - run a **single INSERT** containing the complete row, including the PDF
+     bytes and its own SHA-256.
+
+   Nothing about a waiver is ever built across multiple writes, and nothing is
+   inserted if any step above throws — including a missing or malformed
+   `MEDICAL_ENCRYPTION_KEY`, which fails loudly rather than persisting a
+   half-encrypted row.
+5. **Email** only the guide, never the signer — see "Keeping the waiver's
+   medical notes out of every email" above. The frontend's waiver form
+   collects no email address, so there is no address to confirm to or attach
+   the PDF to; `buildWaiverEmails()` accepts an optional `recipientEmail` and
+   `pdf` precisely so a future signer-email field can light this up without
+   touching the template, but the route never invents an address today.
+6. **Respond** `201` with the same envelope shape as the other forms.
+
+### Immutability
+
+Once inserted, a waiver row cannot be updated except for its email-status and
+erasure columns (see "Waiver immutability" above) — enforced by database
+trigger, not application code. `test/routes/waiver.test.ts` proves this by
+issuing a raw `UPDATE`/`DELETE` directly against the underlying
+`better-sqlite3` handle, bypassing the application entirely, and asserting
+both throw.
+
+### Medical data: encrypted at rest, decrypted only by an audited CLI
+
+No HTTP code path ever decrypts medical data — `decryptWaiverMedical()`
+exists in `waiver.service.ts` for operator tooling only, and is never imported
+by anything under `src/modules/*/routes.ts` or `src/app.ts`. Two scripts use
+it, each run manually by an operator, never by the server:
+
+```powershell
+npm run waiver:read-medical -- <waiverId> --actor "Your Name" --reason "why you're looking"
+npm run waiver:erase-medical -- <waiverId> --actor "Your Name" --reason "why you're erasing"
+```
+
+- `src/scripts/read-waiver-medical.ts` looks up the row, decrypts
+  `medical_ciphertext` using the row's own id as AAD, prints the plaintext to
+  the operator's terminal, and — the write happens **before** the plaintext
+  is printed, not after — records an `audit_log` entry
+  (`action: "decrypt_medical"`) with the actor and reason the flags required.
+  A row with no medical information on file short-circuits with a message and
+  writes no audit entry at all, since nothing was decrypted. A wrong or
+  rotated key makes AES-GCM's own tag check fail: the script throws
+  (`Unsupported state or unable to authenticate data`), exits non-zero, prints
+  no plaintext, and — because the throw happens before the audit write —
+  leaves no audit entry for the failed attempt either.
+- `src/scripts/erase-waiver-medical.ts` performs **crypto-shredding**: it
+  nulls `medical_ciphertext`/`medical_iv`/`medical_tag`/`medical_key_id`, sets
+  `medical_present` to `false`, stamps `erasure_requested_at`/`erased_at`, and
+  writes an `audit_log` entry (`action: "erase_medical"`). It never touches
+  `participant_name`, `acknowledgements`, `signature_typed`, `record_hash` or
+  any other legally material column — the append-only trigger would reject
+  the attempt if it tried.
+
+Both scripts require `--actor` and `--reason`; `src/scripts/cliArgs.ts` parses
+and validates them, refusing to run without both.
+
+## Waiver compliance notes
+
+**Everything in this section is a product/compliance decision made during
+implementation, not a legal conclusion — it is flagged here specifically so
+someone with GDPR/Austrian-law authority can review it before this goes live
+with real signers.**
+
+- **The rendered PDF deliberately omits the medical text itself.** It prints
+  "Medical information declared: Yes/No" and nothing else — see the
+  compliance-assumption comment at the top of `src/modules/waiver/waiver.pdf.ts`.
+  The reasoning: the PDF is the artifact most likely to be forwarded, printed,
+  or attached to an email by a human later, so keeping special-category health
+  data **only** in the encrypted database column (never in a second, less
+  carefully handled copy) was judged the safer default. A reviewer may
+  conclude the PDF should instead be considered the authoritative signed
+  record and therefore must include the medical declaration verbatim — that
+  would require the PDF to be encrypted at rest as a whole (it currently isn't;
+  only the `medical` column is), since it would then itself carry
+  special-category data.
+- **The canonical record hash excludes medical data entirely** (plaintext
+  *and* ciphertext — see `CanonicalWaiverFields` in `waiver.record.ts`), so the
+  hash is stable even across a future re-encryption or key rotation. This
+  means the hash alone cannot be used to prove *what* medical information was
+  declared, only that it was (`medicalPresent`) and that the non-medical
+  fields are untampered.
+- **Retention is a stored date, not an enforced deletion.** `retentionUntil`
+  (`signedAt` + `WAIVER_RETENTION_YEARS`) is computed and stored at
+  submission, but nothing in this codebase currently deletes or archives a
+  waiver when that date passes — there is no scheduled job yet. A reviewer
+  should confirm the actual Austrian/EU retention requirement for signed
+  liability waivers and whether a deletion job is legally required or whether
+  indefinite retention of an append-only legal record is acceptable.
+- **Crypto-shredding, not row deletion, is the erasure mechanism.** A GDPR
+  erasure request against `medical` nulls the ciphertext rather than deleting
+  the waiver row — the row's non-medical fields (name, signature, timestamps,
+  IP, record hash) are preserved permanently because they constitute the
+  liability waiver itself, which the guide has an independent legal basis to
+  retain. This is a deliberate interpretation of "erasure" as applying only to
+  the health-data special category, not the whole record — a reviewer should
+  confirm this split is correct for Article 17 purposes.
+- **No signer email means no copy is ever sent to the signer.** The current
+  frontend waiver form has no email field, so the signer leaves without a
+  copy of what they signed unless the guide manually provides one. Whether
+  that is acceptable, or whether an email field should be added to the form
+  so `buildWaiverEmails()`'s already-built (and tested)
+  `recipientEmail`/`pdf` path can be wired up, is a product decision outside
+  this phase's scope — this README flags it so it isn't lost.
+- **`MEDICAL_ENCRYPTION_KEY` has no built-in rotation procedure.** `medicalKeyId`
+  is stored per row specifically to support rotation (decrypt old rows with
+  the old key by id, re-encrypt with the new one), but no script to perform a
+  bulk rotation exists yet — only single-row read/erase. A reviewer or
+  operator should treat key rotation as a manual, audited, one-row-at-a-time
+  operation for now.
+
+## Mailpit
+
+Mailpit is **not** required for the backend to start; `EMAIL_TRANSPORT=console`
+(the default) just logs the rendered message instead of sending it.
+
+```powershell
+docker compose up -d        # start
+# SMTP on localhost:1025, web inbox at http://localhost:8025
+docker compose down         # stop
+```
+
+SQLite needs no container, so Mailpit is the only service in
+`docker-compose.yml`. With Mailpit running and `EMAIL_TRANSPORT=smtp` set, a
+submitted form's emails appear at http://localhost:8025 - read or searched
+through its web inbox or its `GET /api/v1/search?query=...` HTTP API, which
+`test/lib/email/mailpit.integration.test.ts` uses to confirm real delivery
+end-to-end. That one test is the only part of the suite that needs an actual
+running Mailpit: it probes `localhost:1025` first and skips itself cleanly
+when nothing answers, so the rest of the suite is unaffected either way.
+
+## Environment variables
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `development` \| `test` \| `production` |
+| `HOST` | `0.0.0.0` | Bind address |
+| `PORT` | `4000` | 1–65535 |
+| `LOG_LEVEL` | `info` | `fatal`…`trace`, or `silent` |
+| `TRUST_PROXY` | `false` | Set `true` **only** behind a reverse proxy you control |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated exact origins, no trailing slash |
+| `DATABASE_URL` | `file:./data/norbert.sqlite` | SQLite path. Accepts `file:`-prefixed or bare paths, and `:memory:` |
+| `EMAIL_TRANSPORT` | `console` | `console` logs instead of sending; `disabled` is a silent no-op (no logging, no `MAIL_*` required); `smtp` sends for real. Both `console` and `disabled` are rejected at boot in production |
+| `MAIL_HOST` | `localhost` | Mailpit in development |
+| `MAIL_PORT` | `1025` | Mailpit SMTP |
+| `MAIL_SECURE` | `false` | `true` for implicit TLS (port 465); `false` for STARTTLS (587) or Mailpit (1025) |
+| `MAIL_USER` | *(unset)* | SMTP auth username. Omit both this and `MAIL_PASS` for Mailpit |
+| `MAIL_PASS` | *(unset)* | SMTP auth password |
+| `MAIL_CONNECTION_TIMEOUT_MS` | `10000` | Applied to connection, greeting and socket timeouts |
+| `MAIL_FROM` | `Norbert Mountain Guide <no-reply@localhost>` | Envelope sender |
+| `GUIDE_EMAIL` | `guide@localhost` | Where form notifications go, and the confirmation's `replyTo` |
+| `MEDICAL_ENCRYPTION_KEY` | *(unset)* | **Required in production.** Base64 text decoding to exactly 32 bytes — generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Never committed; rotate by issuing a new key and bumping `MEDICAL_ENCRYPTION_KEY_ID` |
+| `MEDICAL_ENCRYPTION_KEY_ID` | `v1` | Tag stored per-row alongside encrypted medical data, so old rows stay decryptable after a key rotation |
+| `WAIVER_DOCUMENT_VERSION` | `waiver-2026-01` | Stamped on every waiver row and printed in the PDF; bump when the acknowledgement wording changes |
+| `WAIVER_RETENTION_YEARS` | `7` | Stored as `retentionUntil` (`signedAt` + this many years) at submission — see "Waiver compliance notes" for what this does and does not enforce |
+
+Configuration is validated with Zod at startup. An invalid value aborts the
+process with a readable report and exit code 1 rather than failing later:
+
+```
+Invalid environment configuration:
+  - PORT: Too big: expected number to be <=65535
+```
+
+In production the app additionally refuses to start if
+`CORS_ALLOWED_ORIGINS` is empty or points at localhost, if `EMAIL_TRANSPORT`
+is still `console` or `disabled` (neither ever actually sends anything), if
+`MAIL_HOST`, `MAIL_FROM` or `GUIDE_EMAIL` are still their local-development
+defaults, or if `MEDICAL_ENCRYPTION_KEY` is unset — a production boot with no
+waiver encryption key is refused outright rather than left to fail on the first
+submission.
+
+`TRUST_PROXY` matters more than it looks: waiver records stamp the client IP
+onto a legally material, immutable field. Trusting `X-Forwarded-For` with no
+proxy in front would let clients spoof it; leaving it off *behind* a proxy
+records `127.0.0.1` for everyone.
+
+## What is already wired up
+
+- `buildApp()` factory in `src/app.ts`, separate from the listener in `src/index.ts`
+- Helmet security headers
+- Exact-origin CORS allowlist, `credentials: false`
+- Global rate limit: 100 requests per 15 minutes per IP
+- 32 KB request body limit (`413 PAYLOAD_TOO_LARGE`)
+- Structured Pino logging with a request id, honouring an inbound `x-request-id`
+- Request bodies are never serialized into logs, and `medical` is redacted
+  everywhere — that field carries the waiver's special-category health data,
+  and this keeps it out of the log stream by construction
+- Graceful SIGINT/SIGTERM shutdown with a 10s force-exit backstop
+- SQLite with `foreign_keys=ON`, WAL journaling and a 5s busy timeout
+- Append-only `waivers` and `audit_log` tables, enforced by database triggers
+- An email transport (`app.email`), built once at boot from `EMAIL_TRANSPORT`
+  and closed on shutdown alongside the database
+- Four live form endpoints (`registrations`, `feedback`, `skill-assessments`,
+  `waivers`): validate, spam-check, persist, email, and respond — see "Form
+  endpoints" and "Waiver endpoint" above
+- Medical data (AES-256-GCM, AAD-bound to its own row), a signed PDF per
+  waiver, and two audited operator CLIs for decryption and crypto-shredding —
+  see "Waiver endpoint" above
+
+**Windows caveat:** Windows does not deliver POSIX signals, so `Ctrl+C` /
+`taskkill` terminates the process without running the shutdown handler. The
+handler is exercised normally under Linux and Docker.
+
+## Layout
+
+```
+src/
+  index.ts          entry point + graceful shutdown
+  app.ts            buildApp() factory
+  config/env.ts     Zod-validated configuration
+  db/
+    client.ts       connection, pragmas, data-dir creation
+    schema.ts       the five tables
+    migrate.ts      migration runner (library + `npm run db:migrate`)
+  plugins/          (empty — Phase 2's cross-cutting plugins live inline in app.ts for now)
+  modules/
+    registration/registration.schema.ts, registration.routes.ts
+    feedback/feedback.schema.ts, feedback.routes.ts
+    skillAssessment/skillAssessment.schema.ts, skillAssessment.routes.ts
+    waiver/
+      waiver.schema.ts   wire schema + domain mapper + business-rule validation
+      waiver.record.ts   canonical-JSON + SHA-256 record hash (medical text never included)
+      waiver.pdf.ts      PDFKit-rendered signed copy (medical text never printed)
+      waiver.service.ts  createWaiverRecord() (the single-insert sequence), decryptWaiverMedical()
+      waiver.routes.ts   POST /api/v1/waivers
+  lib/
+    normalize.ts         checkbox handling, indexed-field collection, text/email/date helpers
+    formOptions.ts       enum option lists mirrored from the frontend
+    honeypot.ts          spam signals (honeypot field + submission-timing check)
+    errors.ts            AppError, the error envelope, Zod-issue -> wire-field-name mapping
+    logging.ts           redacts sensitive fields before an ad-hoc log call
+    rateLimits.ts        per-form rate-limit configs
+    submissionHelpers.ts user-agent extraction, email-failure summary, success envelope
+    crypto.ts            AES-256-GCM encrypt/decrypt, AAD-bound to a row id
+    auditLog.ts          recordAuditLogEntry() — writes to the append-only audit_log table
+    email/
+      types.ts          EmailMessage, EmailTransport, EmailLogger
+      layout.ts         shared HTML wrapper, escaping, text/html row helpers
+      index.ts          createEmailTransport() factory, sendTransactionalEmails()
+      transports/
+        console.ts      logs instead of sending — default, and always used in tests
+        smtp.ts         Nodemailer, points at Mailpit or a real provider
+      templates/
+        registration.ts, feedback.ts, skillAssessment.ts, waiver.ts
+  scripts/
+    cliArgs.ts                parses/validates waiver CLI args (requires --actor, --reason)
+    read-waiver-medical.ts    audited decrypt — never imported from the HTTP request path
+    erase-waiver-medical.ts   crypto-shredding — nulls medical_* columns, never legally material ones
+drizzle/
+  0000_init.sql               generated from schema.ts
+  0001_waiver_append_only.sql hand-written immutability triggers
+test/
+  health.test.ts
+  db.test.ts
+  security.test.ts         CORS, body-limit, per-form rate limits, medical-data-never-logged
+  lib/                     unit tests for each src/lib module, including lib/email/ and crypto.ts
+  schemas/                 unit tests for each form's wire schema + domain mapping
+  modules/waiver/          waiver.record.test.ts, waiver.pdf.test.ts, waiver.service.test.ts
+  routes/                  integration tests for all four live POST endpoints
+    waiver.test.ts         persistence, business rules, immutability, PDF consistency, rate limiting
+    waiver.logging.test.ts proves medical text never reaches the log stream on the real route
+  helpers/
+    buildTestApp.ts       a real app wired to an in-memory DB and a fake email transport
+    fakeEmailTransport.ts records sent messages; can be told to fail for a given recipient
+    pdfText.ts            extracts text from a rendered PDF buffer for assertions
+```
+
+Empty directories are placeholders so later phases slot in without
+restructuring.
+
+## Roadmap
+
+| Phase | Scope |
+| --- | --- |
+| 0 | Scaffolding, config, health endpoints |
+| 1 | SQLite schema and migrations |
+| 2 | Shared plugins and validation helpers |
+| 3 | Email transports and templates |
+| 4 | Registration, feedback and skill-assessment endpoints |
+| 5 | Waiver endpoint: encryption at rest, immutable records, PDF ← **you are here** |
+| 6 | Ops: retention job, runbook |
+| 7 | Frontend API wiring |
