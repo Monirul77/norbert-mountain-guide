@@ -101,7 +101,9 @@ export default function SkillAssessmentPage() {
         </div>
 
         <div className="sm:col-span-2">
-          <FormField label="Technical skills" htmlFor="skills" hint="Tick everything you're comfortable with.">
+          {/* A checkbox group has no single control to label, so this FormField
+              intentionally has no htmlFor — each box carries its own label. */}
+          <FormField label="Technical skills" hint="Tick everything you're comfortable with.">
             <div className="flex flex-col gap-3 pt-1">
               {technicalSkills.map((skill, i) => (
                 <CheckboxField key={skill} id={`skill-${i}`} label={skill} />

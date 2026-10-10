@@ -63,7 +63,15 @@ export default function WaiverPage() {
         </div>
 
         <div className="sm:col-span-2">
-          <FormField label="Acknowledgements" htmlFor="acknowledgements">
+          {/* A checkbox group has no single control to label, so this FormField
+              intentionally has no htmlFor — each box carries its own label.
+              All four are required: the backend rejects the waiver unless every
+              acknowledgement is ticked (validateWaiverBusinessRules). */}
+          <FormField
+            label="Acknowledgements"
+            required
+            hint="Each statement must be accepted before the waiver can be signed."
+          >
             <div className="flex flex-col gap-3 pt-1">
               {acknowledgements.map((text, i) => (
                 <CheckboxField
@@ -77,7 +85,16 @@ export default function WaiverPage() {
           </FormField>
         </div>
 
-        <FormField label="Signature (type full name)" htmlFor="signature" required error={fieldError("signature")}>
+        {/* The backend requires this to match `name` (case- and
+            whitespace-insensitive) — stated up front so a signer isn't told
+            only after a rejected submission. */}
+        <FormField
+          label="Signature (type full name)"
+          htmlFor="signature"
+          required
+          hint="Type your full name exactly as entered above."
+          error={fieldError("signature")}
+        >
           <TextInput id="signature" placeholder="Type your full name" error={fieldError("signature")} />
         </FormField>
 

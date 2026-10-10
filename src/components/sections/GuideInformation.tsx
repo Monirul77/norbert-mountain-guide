@@ -1,4 +1,5 @@
-import { ShieldCheck, Siren, GraduationCap, Backpack, Gauge, Check } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Siren, GraduationCap, Backpack, Gauge, Check, ClipboardCheck, ArrowRight } from "lucide-react";
 import type { GuideInfoItem, DifficultyLevel } from "@/types";
 
 interface GuideInformationProps {
@@ -21,6 +22,22 @@ const difficultyAccent: Record<DifficultyLevel["label"], string> = {
   Moderate: "bg-amber-400",
   Advanced: "bg-orange-400",
 };
+
+/** The two pre-trip form pages, surfaced from the Preparation section. */
+const preTripForms = [
+  {
+    href: "/skill-assessment",
+    label: "Skill Assessment",
+    description:
+      "A short self-assessment of your experience and fitness, so I can match you to the right expedition and prepare properly for it.",
+  },
+  {
+    href: "/waiver",
+    label: "Sign the Waiver",
+    description:
+      "Every guest signs an acknowledgement of risk before we set out. Please read and complete it ahead of your trip.",
+  },
+];
 
 function InfoCard({ item }: { item: GuideInfoItem }) {
   const Icon = iconMap[item.icon] ?? ShieldCheck;
@@ -112,6 +129,38 @@ export default function GuideInformation({ items, difficulty }: GuideInformation
                 <p className="font-sans text-t-muted text-[12.5px] leading-relaxed">
                   {level.description}
                 </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Pre-trip forms. Both are standalone pages; this is the only place on
+            the site that links to them, since they belong to preparation
+            rather than to the marketing CTAs. */}
+        <div className="mt-3 bg-t-card shadow-sm p-6 lg:p-8">
+          <div className="flex items-center gap-2.5 mb-6">
+            <ClipboardCheck size={18} className="text-t-accent" strokeWidth={1.5} />
+            <h3 className="font-serif text-t-text text-[18px] font-medium">
+              Before Your Trip
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
+            {preTripForms.map((form) => (
+              <div key={form.href} className="flex flex-col items-start">
+                <p className="font-sans text-t-muted text-[12.5px] leading-relaxed mb-4">
+                  {form.description}
+                </p>
+                <Link
+                  href={form.href}
+                  className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.16em] uppercase text-t-text hover:text-t-accent transition-colors duration-200 group"
+                >
+                  {form.label}
+                  <ArrowRight
+                    size={12}
+                    className="group-hover:translate-x-1 transition-transform duration-200"
+                  />
+                </Link>
               </div>
             ))}
           </div>
