@@ -36,11 +36,11 @@ import {
   toUnitVectors,
   viewBasis,
 } from "@/lib/globeProjection";
-import type { WeatherCondition } from "@/types";
+import type { ConditionSite } from "@/types";
 
 interface DestinationMapProps {
   /** Reused from the section above, to mark which regions have a report. */
-  conditions: WeatherCondition[];
+  sites: ConditionSite[];
 }
 
 /** Converted once for the whole module — a frame then costs only arithmetic. */
@@ -77,7 +77,7 @@ function shortestDelta(from: number, to: number) {
 }
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export default function DestinationMap({ conditions }: DestinationMapProps) {
+export default function DestinationMap({ sites }: DestinationMapProps) {
   const [selectedId, setSelectedId] = useState<string>(DEFAULT_REGION?.id ?? "");
   const clipId = `globe-clip-${useId().replace(/:/g, "")}`;
 
@@ -102,7 +102,7 @@ export default function DestinationMap({ conditions }: DestinationMapProps) {
 
   const selected = mapRegions.find((r) => r.id === selectedId) ?? DEFAULT_REGION;
   const selectedCondition = selected?.conditionId
-    ? conditions.find((c) => c.id === selected.conditionId)
+    ? sites.find((s) => s.id === selected.conditionId)
     : undefined;
 
   /** Writes the current rotation to the DOM. Called once per frame. */
@@ -486,7 +486,7 @@ export default function DestinationMap({ conditions }: DestinationMapProps) {
 
             {selectedCondition && (
               <p className="font-sans text-[11px] text-white/35 leading-relaxed mt-3 pt-3 border-t border-white/8">
-                Sample report above covers {selectedCondition.location}.
+                Live report above covers {selectedCondition.location}.
               </p>
             )}
           </div>
