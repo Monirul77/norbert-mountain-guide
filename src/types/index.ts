@@ -45,14 +45,52 @@ export interface Value {
   description: string;
 }
 
-export interface WeatherCondition {
+/**
+ * A place the Current Conditions section reports on. Everything here is
+ * editorial and fixed — the weather itself is fetched at runtime from
+ * Open-Meteo and never stored alongside it, so there is nowhere for a stale
+ * hand-written temperature to hide.
+ */
+export interface ConditionSite {
   id: string;
+  /** Card heading. */
   location: string;
-  temperature: string;
-  snow: string;
-  wind: string;
-  avalanche: "Low" | "Moderate" | "High" | "Extreme";
-  updated: string;
+  /** Verified coordinate of the guided terrain — see src/data/conditions.ts for the source. */
+  latitude: number;
+  longitude: number;
+  /** Names the massif or pass the coordinate sits on, so the reading is attributable. */
+  terrain: string;
+  /**
+   * The official regional avalanche service. Avalanche danger is never
+   * derived from weather data here; the card links out to the bulletin.
+   */
+  avalancheForecast: {
+    /** Warning service, as it names itself. */
+    service: string;
+    /** Forecast region, worded as that service words it. */
+    region: string;
+    url: string;
+  };
+}
+
+/** One site's live reading, as returned by Open-Meteo and normalised in src/lib/weather.ts. */
+export interface SiteWeather {
+  /** Terrain elevation Open-Meteo resolved for the coordinate, in metres. */
+  elevationM: number;
+  temperatureC: number;
+  /** WMO weather interpretation code; `describeWeatherCode` renders it. */
+  weatherCode: number;
+  windSpeedKmh: number;
+  /** Meteorological bearing in degrees — the direction the wind blows from. */
+  windDirectionDeg: number;
+  /** Model timestamp of the reading, epoch ms. */
+  observedAt: number;
+  /** The site's UTC offset, for printing `observedAt` in local mountain time. */
+  utcOffsetSeconds: number;
+  /** Modelled snowfall over the 24 h ending at `observedAt`, cm. `null` if unavailable. */
+  recentSnowfallCm: number | null;
+  /** Forecast snowfall over the 24 h after `observedAt`, cm. `null` if unavailable. */
+  forecastSnowfallCm: number | null;
 }
 
 export interface Resource {

@@ -16,7 +16,7 @@ import CTA                 from "@/components/sections/CTA";
 import { expeditions }  from "@/data/expeditions";
 import { journalPosts } from "@/data/journal";
 import { values }       from "@/data/values";
-import { conditions }   from "@/data/conditions";
+import { conditionSites } from "@/data/conditions";
 import { resources }    from "@/data/resources";
 import { partners }     from "@/data/partners";
 import { credentials }  from "@/data/credentials";
@@ -34,7 +34,7 @@ export default function Home() {
       <GuideCredentials credentials={credentials} />
       <GuideInformation items={guideInfoItems} difficulty={difficultyLevels} />
       <Journal posts={journalPosts} />
-      <MountainConditions conditions={conditions} />
+      <MountainConditions sites={conditionSites} />
       <UsefulResources resources={resources} />
       <TrustedPartners partners={partners} />
       <FAQ items={faqItems} />
