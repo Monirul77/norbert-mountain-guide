@@ -7,10 +7,21 @@ export interface Expedition {
   id: string;
   region: string;
   title: string;
-  days: number;
-  difficulty: "Easy" | "Moderate" | "Advanced";
-  image: string;
-  alt: string;
+  /** Trip length. Omitted for a trip published as a fixed date range instead. */
+  days?: number;
+  /** Omitted until the guide has graded the trip — never guessed. */
+  difficulty?: "Easy" | "Moderate" | "Advanced";
+  /** Cover photograph. Omitted until one is supplied; `gradient` stands in. */
+  image?: string;
+  alt?: string;
+  /** Placeholder cover used when no photograph has been supplied yet, as in JournalPost. */
+  gradient?: string;
+  /** A confirmed date range, worded exactly as the guide supplied it. */
+  dates?: string;
+  /** Event name for a dated trip (e.g. "Leadership in Distress"). */
+  eventTitle?: string;
+  /** Event theme for a dated trip (e.g. "Simulate & Transform"). */
+  theme?: string;
 }
 
 export interface JournalPost {

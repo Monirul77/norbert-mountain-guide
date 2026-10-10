@@ -15,6 +15,10 @@ interface CardScrollerProps {
  * Horizontally scrollable card row shared by the Expeditions and Journal
  * sections. The forward control actually scrolls the row (previously a
  * decorative, non-functional button). Native swipe covers touch devices.
+ *
+ * `min-w-0` on the wrapper overrides a flex item's default `min-width: auto`,
+ * which would otherwise size it to the full width of the card track — pushing
+ * the row and the scroll control past the section instead of scrolling.
  */
 export default function CardScroller({
   children,
@@ -28,7 +32,7 @@ export default function CardScroller({
   };
 
   return (
-    <div className="flex-1 relative">
+    <div className="flex-1 min-w-0 relative">
       <div
         ref={trackRef}
         className={`flex ${gapClassName} overflow-x-auto scrollbar-hide pb-2`}

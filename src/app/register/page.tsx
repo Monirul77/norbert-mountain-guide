@@ -12,9 +12,9 @@ import {
 import FormStatus from "@/components/forms/FormStatus";
 import Button from "@/components/ui/Button";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
-import { expeditions } from "@/data/expeditions";
+import { expeditions, expeditionOptionLabel } from "@/data/expeditions";
 
-const expeditionOptions = [...expeditions.map((e) => e.title), "Undecided / need advice"];
+const expeditionOptions = [...expeditions.map(expeditionOptionLabel), "Undecided / need advice"];
 const groupSizeOptions = ["Just me", "2 people", "3–4 people", "5 or more"];
 const experienceOptions = ["New to the mountains", "Some experience", "Experienced", "Very experienced"];
 

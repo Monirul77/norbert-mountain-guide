@@ -12,9 +12,9 @@ import {
 import FormStatus from "@/components/forms/FormStatus";
 import Button from "@/components/ui/Button";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
-import { expeditions } from "@/data/expeditions";
+import { expeditions, expeditionOptionLabel } from "@/data/expeditions";
 
-const expeditionOptions = [...expeditions.map((e) => e.title), "General feedback"];
+const expeditionOptions = [...expeditions.map(expeditionOptionLabel), "General feedback"];
 const ratingOptions = ["Excellent", "Very good", "Good", "Fair", "Poor"];
 const recommendOptions = ["Yes, definitely", "Probably", "Not sure", "No"];
 
