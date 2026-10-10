@@ -45,6 +45,21 @@ export interface Value {
   description: string;
 }
 
+export interface MapRegion {
+  id: string;
+  label: string;
+  /**
+   * Approximate centre of the region in decimal degrees, used only to place a
+   * marker on the schematic locator. Not survey data and not navigational.
+   */
+  lat: number;
+  lon: number;
+  /** Destination names taken from the site's own expedition data. */
+  destinations: string[];
+  /** `id` in `conditions.ts`, when a sample report exists for this region. */
+  conditionId?: string;
+}
+
 export interface WeatherCondition {
   id: string;
   location: string;

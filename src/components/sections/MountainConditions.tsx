@@ -1,4 +1,5 @@
 import { Wind, AlertTriangle, Clock, Snowflake } from "lucide-react";
+import DestinationMap from "@/components/ui/DestinationMap";
 import type { WeatherCondition } from "@/types";
 
 interface MountainConditionsProps {
@@ -100,6 +101,11 @@ export default function MountainConditions({ conditions }: MountainConditionsPro
           {conditions.map((condition) => (
             <ConditionCard key={condition.id} condition={condition} />
           ))}
+        </div>
+
+        {/* Where those conditions are — a schematic locator, not a live map. */}
+        <div className="mt-3">
+          <DestinationMap conditions={conditions} />
         </div>
       </div>
     </section>
