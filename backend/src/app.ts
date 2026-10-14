@@ -14,6 +14,8 @@ import { checkDatabase, openDatabase, type Database_, type DatabaseHandle } from
 import { runMigrations } from "./db/migrate.js";
 import { createEmailTransport, type EmailTransport } from "./lib/email/index.js";
 import { AppError, buildErrorEnvelope, type ErrorCode } from "./lib/errors.js";
+import { registerChatRoutes } from "./modules/chat/chat.routes.js";
+import type { LlmClient } from "./modules/chat/llm.js";
 import { registerFeedbackRoutes } from "./modules/feedback/feedback.routes.js";
 import { registerRegistrationRoutes } from "./modules/registration/registration.routes.js";
 import { registerSkillAssessmentRoutes } from "./modules/skillAssessment/skillAssessment.routes.js";
@@ -52,6 +54,13 @@ export interface BuildAppOptions {
    * on shutdown (the same ownership rule `database` follows above).
    */
   emailTransport?: EmailTransport;
+  /**
+   * Reuse an already-built chat model client instead of creating an
+   * OpenRouter one from the environment. Tests pass a stub here so the chat
+   * route can be exercised without a key and without spending money — the
+   * same ownership rule `database` and `emailTransport` follow above.
+   */
+  llm?: LlmClient;
 }
 
 /**
@@ -198,6 +207,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerFeedbackRoutes(app);
   registerSkillAssessmentRoutes(app);
   registerWaiverRoutes(app);
+  registerChatRoutes(app, { llm: options.llm });
 
   app.get("/healthz", async () => ({ ok: true, status: "healthy" }));
 

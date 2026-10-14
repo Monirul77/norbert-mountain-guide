@@ -565,6 +565,82 @@ end-to-end. That one test is the only part of the suite that needs an actual
 running Mailpit: it probes `localhost:1025` first and skips itself cleanly
 when nothing answers, so the rest of the suite is unaffected either way.
 
+## Chat assistant — `POST /api/v1/chat`
+
+The site's floating assistant. It answers questions about the expeditions,
+preparation and gear from the website's own content, and nothing else.
+
+It lives here rather than in the frontend because the frontend is a static
+export (`output: "export"`), so it has no server runtime and could not hold an
+API key.
+
+### How the content reaches the model
+
+There is **no vector database, no embeddings and no retrieval step.** The whole
+site is about 3.3k tokens, so it is simply put in the system prompt.
+
+1. **Build time.** `npm run build:knowledge` runs `scripts/build-knowledge.ts`,
+   which imports the frontend's `src/data/*.ts` modules directly and
+   concatenates them with the hand-written prose in `knowledge/site-copy.md`.
+   It writes `src/modules/chat/knowledge.generated.ts`.
+2. **Request time.** `systemPrompt.ts` joins the persona, the guardrails and
+   that knowledge base into one byte-stable string, built once at module load.
+3. **Generation.** The model answers from what is in front of it, calling
+   `get_mountain_conditions` only for live weather — the one fact a build-time
+   snapshot cannot hold.
+
+**Re-run `npm run build:knowledge` whenever `src/data/*.ts` changes.**
+`test/modules/chat/knowledge.test.ts` regenerates the file and fails if the
+committed copy has drifted, so a stale knowledge base cannot reach production
+silently. That drift is the failure this design exists to prevent: a site
+saying one thing and the assistant saying another.
+
+### Guardrails
+
+`systemPrompt.ts` is not stylistic polish. The site publishes **no pricing at
+all**, so an invented figure is a commercial problem; and an invented
+conditions assessment is a safety one. The prompt therefore forbids quoting or
+estimating any price, making any safety or avalanche judgement, assessing an
+individual's readiness, and treating the placeholder journal and legal pages as
+authority. `knowledge/site-copy.md` carries a matching "facts the site does not
+state" block. Treat changes to either with the care of a change to the waiver
+copy.
+
+The weather tool returns observations only, never a danger rating, and always
+appends the official bulletin link for that area — the same line the website
+itself takes.
+
+### Shape of the endpoint
+
+Request body, validated with a `.strict()` Zod schema:
+
+```json
+{ "messages": [{ "role": "user", "content": "How long is Mont Blanc?" }] }
+```
+
+Caps are the cost control, since the client resends the whole conversation each
+turn: **20 messages**, **1000 characters each**, **8000 total**, and the last
+message must be the visitor's. Rate limit is 15 requests / 10 minutes per IP
+(`CHAT_RATE_LIMIT`).
+
+The response is **Server-Sent Events**: `delta` events carrying `{ text }`,
+terminated by `done`. Because the status code is sent with the first byte, a
+failure *during* the answer arrives as a terminal `error` event rather than an
+HTTP error; a failure *before* the stream starts is a normal JSON error
+envelope.
+
+**Nothing is stored.** Visitor messages are personal data with no retention
+policy behind them, so only aggregate telemetry — token counts, latency, model,
+which tools ran — reaches the log. Persisting transcripts would be a separate
+decision with privacy-policy consequences.
+
+### Swapping provider
+
+Everything OpenAI-wire-format-specific is confined to `src/modules/chat/llm.ts`
+behind the `LlmClient` interface. Changing provider, or calling a vendor SDK
+directly, is a change to that one file. It is also the test seam:
+`buildApp({ llm })` substitutes a stub, so no test ever spends money.
+
 ## Environment variables
 
 | Variable | Default | Notes |
@@ -589,6 +665,13 @@ when nothing answers, so the rest of the suite is unaffected either way.
 | `MEDICAL_ENCRYPTION_KEY_ID` | `v1` | Tag stored per-row alongside encrypted medical data, so old rows stay decryptable after a key rotation |
 | `WAIVER_DOCUMENT_VERSION` | `waiver-2026-01` | Stamped on every waiver row and printed in the PDF; bump when the acknowledgement wording changes |
 | `WAIVER_RETENTION_YEARS` | `7` | Stored as `retentionUntil` (`signedAt` + this many years) at submission — see "Waiver compliance notes" for what this does and does not enforce |
+| `CHAT_ENABLED` | `false` | Master switch for the site assistant. While `false`, `POST /api/v1/chat` answers `503 SERVICE_UNAVAILABLE` and no provider is ever called |
+| `OPENROUTER_API_KEY` | *(unset)* | **Required in production when `CHAT_ENABLED` is true.** Create one at <https://openrouter.ai/keys> |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | Override to point at a different OpenAI-compatible gateway |
+| `OPENROUTER_MODEL` | `anthropic/claude-haiku-5.5` | Any slug from <https://openrouter.ai/api/v1/models> |
+| `CHAT_SITE_URL` | *(unset)* | Optional. Sent as `HTTP-Referer` for attribution on the OpenRouter dashboard |
+| `CHAT_SITE_NAME` | `Norbert Mountain Guide` | Sent as `X-Title` for the same reason |
+| `CHAT_MAX_OUTPUT_TOKENS` | `800` | Hard ceiling per answer. The backstop on cost if the model ignores its brevity instruction |
 
 Configuration is validated with Zod at startup. An invalid value aborts the
 process with a readable report and exit code 1 rather than failing later:
@@ -602,9 +685,9 @@ In production the app additionally refuses to start if
 `CORS_ALLOWED_ORIGINS` is empty or points at localhost, if `EMAIL_TRANSPORT`
 is still `console` or `disabled` (neither ever actually sends anything), if
 `MAIL_HOST`, `MAIL_FROM` or `GUIDE_EMAIL` are still their local-development
-defaults, or if `MEDICAL_ENCRYPTION_KEY` is unset — a production boot with no
+defaults, if `MEDICAL_ENCRYPTION_KEY` is unset — a production boot with no
 waiver encryption key is refused outright rather than left to fail on the first
-submission.
+submission — or if `CHAT_ENABLED` is true with no `OPENROUTER_API_KEY`.
 
 `TRUST_PROXY` matters more than it looks: waiver records stamp the client IP
 onto a legally material, immutable field. Trusting `X-Forwarded-For` with no

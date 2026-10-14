@@ -1,0 +1,327 @@
+/*
+ * GENERATED FILE — DO NOT EDIT BY HAND.
+ *
+ * Produced by scripts/build-knowledge.ts from src/data/*.ts and
+ * knowledge/site-copy.md. Run `npm run build:knowledge` to regenerate.
+ *
+ * Source hash: 357e59d16884810c
+ */
+
+/** The full site content, injected verbatim into the chat system prompt. */
+export const KNOWLEDGE_BASE = `# Norbert Mountain Guide — site knowledge base
+
+Everything below is the content of norbertmountainguide's website. It is the
+only source of truth available to you. If a fact is not here, the site does
+not state it.
+
+## About Norbert
+
+Norbert is an IFMGA-certified mountain guide. The site's own words:
+
+- Tagline: "Guided by Experience. Inspired by Nature."
+- Headline: "Mountains shape us. I'm here to guide your journey."
+- "I believe in small groups, real connections and experiences that stay with
+  you long after the mountain is behind us."
+- Signature quote: "The mountains do not reward speed, they reveal themselves
+  to those who are present." — Norbert, IFMGA Mountain Guide
+- Based in the Alps. Guiding worldwide.
+- Guiding regions named on the site: Alps, Norway, Patagonia.
+
+What guests are told to expect from working with Norbert:
+
+- **Deep Knowledge** — years in the mountains, in all conditions.
+- **People First** — your safety, growth and experience come first.
+- **Respect Nature** — we leave no trace and move with humility.
+
+## Approach — "Beyond the Summit"
+
+The site's approach section is headed "It's not just about the peak." The four
+values below it are listed in the Values section of this knowledge base.
+
+## Preparation — pre-trip forms
+
+Two forms are surfaced from the Preparation section of the homepage:
+
+- **Skill Assessment** (\`/skill-assessment\`) — a short self-assessment of your
+  experience and fitness, so Norbert can match you to the right expedition and
+  prepare properly for it.
+- **Sign the Waiver** (\`/waiver\`) — every guest signs an acknowledgement of
+  risk before setting out. Guests are asked to read and complete it ahead of
+  the trip.
+
+## Pages and what each is for
+
+| Page | Use it for |
+|---|---|
+| \`/\` | Homepage — all sections below in one scroll |
+| \`/expeditions\` | The full expedition list |
+| \`/journal\` | Trip write-ups and lessons from the field |
+| \`/register\` | **Booking enquiry.** The main way to start a conversation about a trip |
+| \`/feedback\` | Post-trip feedback, and general contact |
+| \`/skill-assessment\` | Self-assessment of ability and fitness |
+| \`/waiver\` | Liability waiver / acknowledgement of risk |
+| \`/privacy\` | Privacy policy |
+| \`/imprint\` | Legal imprint |
+
+Homepage section anchors: \`/#approach\`, \`/#expeditions\`, \`/#stories\`,
+\`/#journal\`, \`/#preparation\`, \`/#connect\`.
+
+## Facts the site does NOT state — never invent these
+
+This block exists because these are the questions visitors ask most and the
+site genuinely has no answer for them. Say so plainly and point to \`/register\`.
+
+- **No prices appear anywhere on this site.** There is no price, day rate,
+  deposit, booking fee, cancellation fee or payment method published for any
+  expedition. Pricing is discussed per enquiry. Never quote, estimate, or
+  reason about a figure, in any currency, even approximately.
+- **No group sizes, start times, meeting points or itineraries** are published
+  per trip beyond what the expedition entries list.
+- **The two 2027 trips (Dachstein, Lofoten) have confirmed dates but no
+  published duration and no difficulty grade.** This is deliberate, not an
+  oversight. Say "not published yet" — never estimate from the dates.
+- **No availability or remaining-places information** exists. Never say a trip
+  is available, full, or filling up.
+- **The email address shown in the site footer is a placeholder**
+  (\`hello@example.com\`) and is not a working address. Never give it out.
+  Direct people to \`/register\` or \`/feedback\` instead.
+- **No phone number, WhatsApp number or physical address** is published.
+- The journal entries, the privacy policy and the imprint are **placeholder
+  sample content**. Never quote them as statement of policy, and never treat a
+  journal story as a factual account of a specific trip.
+- The Insurance and Emergency Protocol entries are **sample copy**; final
+  policy details and named providers have not been published. Describe them as
+  not yet finalised rather than quoting them as binding terms.
+
+## Expeditions
+
+Six expeditions are listed on the site. Four are destinations arranged per
+enquiry; two are dated 2027 events.
+
+### Mont Blanc
+- Region: ALPS
+- Dates: no fixed dates published — arranged per enquiry
+- Duration: 6 days
+- Difficulty: Advanced
+- Page: /expeditions
+
+### Matterhorn
+- Region: ALPS
+- Dates: no fixed dates published — arranged per enquiry
+- Duration: 5 days
+- Difficulty: Advanced
+- Page: /expeditions
+
+### Fjords & Peaks
+- Region: NORWAY
+- Dates: no fixed dates published — arranged per enquiry
+- Duration: 7 days
+- Difficulty: Moderate
+- Page: /expeditions
+
+### Granite Towers
+- Region: PATAGONIA
+- Dates: no fixed dates published — arranged per enquiry
+- Duration: 8 days
+- Difficulty: Advanced
+- Page: /expeditions
+
+### Dachstein — "Leadership in Distress"
+- Region: AUSTRIA
+- Theme: Simulate & Transform
+- Dates: 27 February – 13 March 2027
+- Duration: not published
+- Difficulty: not graded yet
+- Page: /expeditions
+
+### Lofoten — "Sea to Summit"
+- Region: NORWAY
+- Theme: At the Pulse of Nature
+- Dates: 20 March – 10 April 2027
+- Duration: not published
+- Difficulty: not graded yet
+- Page: /expeditions
+
+## Difficulty grades
+
+The site grades expeditions on three levels:
+
+- **Easy** — Gentle terrain and moderate days. Suitable for motivated beginners with a solid base of fitness.
+- **Moderate** — Sustained days on varied terrain. Prior alpine experience and good conditioning are recommended.
+- **Advanced** — Committing terrain, long days and technical sections. Strong experience and high fitness required.
+
+## Guide information and preparation
+
+### Insurance
+Every expedition is run under professional liability and mountain-rescue insurance. Guests are asked to carry their own travel and alpine-rescue cover — final policy details and recommended providers will be listed here.
+
+### Emergency Protocol
+Each trip follows a documented emergency and evacuation plan. Every day begins with a check of communication devices, a defined turnaround time, and a clear plan for reaching help if conditions change.
+
+### Continued Training
+Certifications are kept current every season — avalanche refreshers, wilderness first-aid recertification, and ongoing technical training. The mountains change constantly, and so does the preparation for them.
+
+### Standard Gear List
+A core equipment list is shared before every expedition and tailored to the route. A typical winter kit includes:
+  - Mountaineering boots & crampons
+  - Ice axe, harness and helmet
+  - Avalanche transceiver, probe and shovel
+  - Layered technical clothing and shell
+  - Headlamp, gloves and eye protection
+
+## Frequently asked questions
+
+### Who can join these expeditions?
+Most expeditions require intermediate alpine experience and solid fitness. Some are designed for motivated beginners. During our first consultation we review your background, current fitness, and goals together to find the right expedition — there is no one-size-fits-all here.
+
+### Do I need avalanche experience?
+For ski touring and winter expeditions, a foundational understanding of avalanche safety (AST Level 1 or equivalent) is strongly recommended. I carry full safety equipment and provide thorough briefings before every day in the field. Dedicated avalanche safety courses can be arranged on request.
+
+### What gear is required?
+Gear lists are tailored to each expedition and provided in full after booking. Core items typically include mountaineering boots, crampons, ice axe, harness, helmet, and layered technical clothing. Guidance on rental, purchase, and testing gear locally is always part of the preparation process.
+
+### How fit should I be?
+You should be comfortable hiking 6–8 hours continuously with a 10–15 kg pack and gaining 1 000 m of elevation in a day. Regular training — hiking, running, cycling — started 3–4 months before departure is ideal. I share specific fitness benchmarks and a preparation guide once a date is confirmed.
+
+### How are weather conditions monitored?
+I monitor multiple forecasting services — including YR, Meteoblue, and local mountain weather stations — every day during an expedition. All itineraries include buffer days for weather holds built in from the start. Safety always takes priority over the summit. No mountain goes anywhere.
+
+## Current conditions areas
+
+The homepage reports live weather for three areas. Use the
+\`get_mountain_conditions\` tool to read current values — never state weather
+from this document.
+
+Avalanche danger is deliberately NOT computed anywhere on this site or by
+this tool. It is a judgement published by a regional warning service. Always
+refer people to the official bulletin linked below.
+
+### Lofoten (tool id: \`lofoten\`)
+- Terrain: Higravtindan massif, Austvågøya
+- Avalanche bulletin: Varsom (NVE) — Lofoten og Vesterålen
+- Bulletin URL: https://www.varsom.no/en/avalanches/avalanche-warnings/
+### Valdez (tool id: \`valdez\`)
+- Terrain: Thompson Pass, Chugach Mountains
+- Avalanche bulletin: Valdez Avalanche Center — Thompson Pass
+- Bulletin URL: https://alaskasnow.org/valdez/
+### St. Christoph (tool id: \`st-christoph\`)
+- Terrain: St. Christoph am Arlberg, Tyrol
+- Avalanche bulletin: Lawinenwarndienst Tirol — Arlberg, Tyrol
+- Bulletin URL: https://www.avalanche.report/bulletin
+
+## Journal
+
+NOTE: these entries are placeholder sample content. Summarise their themes
+if asked, but never present them as a factual record of a specific trip.
+
+### Solitude and Silence (TRIP MEMO, Apr 22, 2024, 5 min read)
+- Excerpt: What the mountains taught me about being still.
+- Takeaway: Stillness is not the absence of movement — it is moving slowly enough to notice where you are.
+- Page: /journal
+### Patience Creates Perspective (LESSON LEARNED, Mar 18, 2024, 4 min read)
+- Excerpt: Sometimes the journey teaches more than the summit.
+- Takeaway: The mountain will still be there next season. Patience is the difference between a story and a statistic.
+- Page: /journal
+### A Night Under the Stars (BEHIND THE SCENES, Feb 10, 2024, 6 min read)
+- Excerpt: Why these simple moments are the richest.
+- Takeaway: The richest moments in the mountains rarely appear on the itinerary. Leave room for them.
+- Page: /journal
+### Learning to Read the Snow (TRIP MEMO, Jan 27, 2024, 5 min read)
+- Excerpt: The mountain speaks — if you slow down enough to listen.
+- Takeaway: Good decisions in the mountains are rarely dramatic. They are quiet, early, and made with humility.
+- Page: /journal
+
+## Certifications
+
+- Certified Austrian Ski Mountaineering Guide
+- Level 4 Canadian Ski Guide
+- Certified Austrian Snow Sport Instructor and Trainer
+- Global Guiding License
+- Austrian Alpine Association High-Alpine Guide
+- Certified Avalanche Rescue Professional
+- ICF Certified Coach (ACC)
+
+## Values
+
+- **Challenge** — Push your limits and discover your strength.
+- **Connection** — Share meaningful moments with like-minded people.
+- **Transformation** — Return home with new perspective and lasting memories.
+- **Simplicity** — Live simply, move lightly, appreciate deeply.
+
+## Useful external resources
+
+External tools the site recommends. Link to these rather than paraphrasing
+what they currently say.
+
+- **Alpenvereinaktiv** (MAPS & ROUTES) — Detailed hiking and ski touring maps with live route conditions across the Alps. https://www.alpenvereinaktiv.com
+- **Skida** (CONDITIONS) — Community-driven ski touring reports and snow conditions across Scandinavia. https://skida.no
+- **Swisstopo** (MAPS & ROUTES) — Official Swiss topographic maps — the most precise reference for Alpine route planning. https://www.swisstopo.admin.ch
+- **Varsom** (AVALANCHE) — Official Norwegian avalanche warning service with daily hazard ratings and forecasts. https://www.varsom.no
+- **Windy** (WEATHER) — Advanced meteorological visualisation with high-resolution wind, rain, and temperature data. https://www.windy.com
+- **YR** (WEATHER) — Norway's leading meteorological service — the benchmark forecast for mountain weather. https://www.yr.no
+
+## Partners
+
+- **Arc'teryx** — Premium technical alpine clothing and gear trusted by professional guides worldwide. https://www.arcteryx.com
+- **Bergführer** — The Austrian Association of Mountain and Ski Guides — setting the standard for professional guiding. https://www.bergfuehrer-verband.at
+- **Glieshof** — Boutique alpine hotel at 1,824 m — a trusted base for expeditions in the Arlberg region. https://www.glieshof.at
+- **Kästle** — Austrian ski manufacturer producing precision alpine and touring skis since 1924. https://www.kastle.com
+- **Leica** — Precision optical instruments for documentation and navigation in demanding mountain environments. https://www.leica-camera.com
+- **Lensmansgarden** — Historic Norwegian mountain estate and expedition base in the Lofoten archipelago. https://www.visitnorway.com
+- **Magic Mountain Lodge** — Remote alpine lodge and logistical base for ski touring expeditions in the high mountains. https://www.magicmountainlodge.no
+- **Peak Performance** — Technical performance clothing engineered for skiing and high-altitude conditions. https://www.peakperformance.com
+- **Petzl** — Headlamps, helmets, and vertical equipment for safe progression in mountain terrain. https://www.petzl.com
+`;
+
+/** Short digest of the source content, asserted by the freshness test. */
+export const KNOWLEDGE_HASH = "357e59d16884810c";
+
+/**
+ * The conditions areas, as structured data for the get_mountain_conditions
+ * tool. Emitted from the same src/data/conditions.ts the prose above is built
+ * from, so the coordinates the tool queries can never drift from the ones the
+ * website renders.
+ */
+export interface ChatConditionSite {
+  id: string;
+  location: string;
+  latitude: number;
+  longitude: number;
+  terrain: string;
+  avalancheService: string;
+  avalancheRegion: string;
+  avalancheUrl: string;
+}
+
+export const CONDITION_SITES: readonly ChatConditionSite[] = [
+  {
+    "id": "lofoten",
+    "location": "Lofoten",
+    "latitude": 68.357,
+    "longitude": 14.7923,
+    "terrain": "Higravtindan massif, Austvågøya",
+    "avalancheService": "Varsom (NVE)",
+    "avalancheRegion": "Lofoten og Vesterålen",
+    "avalancheUrl": "https://www.varsom.no/en/avalanches/avalanche-warnings/"
+  },
+  {
+    "id": "valdez",
+    "location": "Valdez",
+    "latitude": 61.12861,
+    "longitude": -145.72972,
+    "terrain": "Thompson Pass, Chugach Mountains",
+    "avalancheService": "Valdez Avalanche Center",
+    "avalancheRegion": "Thompson Pass",
+    "avalancheUrl": "https://alaskasnow.org/valdez/"
+  },
+  {
+    "id": "st-christoph",
+    "location": "St. Christoph",
+    "latitude": 47.127222,
+    "longitude": 10.213056,
+    "terrain": "St. Christoph am Arlberg, Tyrol",
+    "avalancheService": "Lawinenwarndienst Tirol",
+    "avalancheRegion": "Arlberg, Tyrol",
+    "avalancheUrl": "https://www.avalanche.report/bulletin"
+  }
+] as const;

@@ -328,3 +328,45 @@ html:not(.night) .nav-drawer {
 img.logo-night { display: none; }
 html.night img.logo-day   { display: none; }
 html.night img.logo-night { display: block; }
+
+/* ── Chat assistant ───────────────────────────────
+   The widget is built from the `t-` tokens that already carry an
+   html.night override above, so colour needs almost nothing here.
+   What remains is the shadow (which is not a token), the typing
+   caret, and the open/close transition. */
+
+/* Panel open/close. `hidden` is toggled in React; this animates the
+   entrance and leaves the hidden state to the attribute, so the
+   conversation survives a close without being re-mounted. */
+.chat-panel:not([hidden]) {
+  animation: chatPanelIn 0.26s ease-out;
+}
+@keyframes chatPanelIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+/* Shadows read as grey smudges on a dark page; deepen them instead. */
+html.night .chat-panel {
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+}
+html.night .chat-launcher {
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Typing caret on the answer being streamed. */
+.chat-caret {
+  animation: chatCaretBlink 1.05s step-end infinite;
+}
+@keyframes chatCaretBlink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+
+/* ── Reduced motion ───────────────────────────────
+   Honour the OS setting: the caret stops blinking and the panel
+   appears without movement. The widget stays fully usable. */
+@media (prefers-reduced-motion: reduce) {
+  .chat-panel:not([hidden]) { animation: none; }
+  .chat-caret { animation: none; }
+}

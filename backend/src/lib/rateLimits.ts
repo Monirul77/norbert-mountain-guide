@@ -29,3 +29,13 @@ export const WAIVER_RATE_LIMIT: RateLimitOptions = {
   max: 3,
   timeWindow: "1 hour",
 };
+
+/**
+ * Chat messages. Looser than a form — a real conversation is several turns —
+ * but every request costs money upstream, so this is the cap that bounds what
+ * a single visitor (or a script pretending to be one) can spend.
+ */
+export const CHAT_RATE_LIMIT: RateLimitOptions = {
+  max: 15,
+  timeWindow: "10 minutes",
+};
