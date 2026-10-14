@@ -12,6 +12,18 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://localhost:4000"
 /** Matches the backend's error envelope shape (see backend/src/lib/errors.ts). */
 export type FieldErrors = Record<string, string[]>;
 
+/**
+ * The two messages this module produces itself, translated by the caller.
+ *
+ * Messages that come back INSIDE an envelope are the backend's own wording and
+ * are passed through untouched — the API answers in one language today, so a
+ * German visitor can still see an English validation message.
+ */
+export interface ApiMessages {
+  networkError: string;
+  invalidResponse: string;
+}
+
 export interface ApiSuccessData {
   id: string;
   submittedAt: string;
@@ -64,7 +76,11 @@ function isErrorEnvelope(body: unknown): body is ErrorEnvelope {
  * Throws `ApiError` for both a well-formed error envelope and a network
  * failure, so callers only ever need to catch one error type.
  */
-export async function postForm(path: string, payload: Record<string, unknown>): Promise<ApiSuccessData> {
+export async function postForm(
+  path: string,
+  payload: Record<string, unknown>,
+  messages: ApiMessages,
+): Promise<ApiSuccessData> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -73,17 +89,14 @@ export async function postForm(path: string, payload: Record<string, unknown>): 
       body: JSON.stringify(payload),
     });
   } catch {
-    throw new ApiError(
-      "Could not reach the server. Please check your connection and try again.",
-      "NETWORK_ERROR",
-    );
+    throw new ApiError(messages.networkError, "NETWORK_ERROR");
   }
 
   let body: unknown;
   try {
     body = await response.json();
   } catch {
-    throw new ApiError("The server returned an unexpected response. Please try again.", "INVALID_RESPONSE");
+    throw new ApiError(messages.invalidResponse, "INVALID_RESPONSE");
   }
 
   if (isSuccessEnvelope(body)) {
@@ -92,5 +105,5 @@ export async function postForm(path: string, payload: Record<string, unknown>): 
   if (isErrorEnvelope(body)) {
     throw new ApiError(body.error.message, body.error.code, body.error.fieldErrors);
   }
-  throw new ApiError("The server returned an unexpected response. Please try again.", "INVALID_RESPONSE");
+  throw new ApiError(messages.invalidResponse, "INVALID_RESPONSE");
 }

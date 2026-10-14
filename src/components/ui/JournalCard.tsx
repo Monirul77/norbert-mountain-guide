@@ -1,10 +1,12 @@
 import type { JournalPost } from "@/types";
+import { format, type Dictionary } from "@/i18n";
 
 interface JournalCardProps {
   post: JournalPost;
+  dict: Dictionary;
 }
 
-export default function JournalCard({ post }: JournalCardProps) {
+export default function JournalCard({ post, dict }: JournalCardProps) {
   return (
     <div className="journal-card flex-shrink-0 w-[248px] bg-t-card overflow-hidden cursor-pointer group shadow-sm">
       {/* Gradient image area */}
@@ -31,7 +33,7 @@ export default function JournalCard({ post }: JournalCardProps) {
           {post.excerpt}
         </p>
         <p className="text-t-muted text-[10.5px] font-sans tracking-wide">
-          {post.date} &bull; {post.readTime} min read
+          {post.date} &bull; {format(dict.journal.readTime, { minutes: post.readTime })}
         </p>
       </div>
     </div>

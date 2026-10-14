@@ -14,6 +14,7 @@
  */
 
 import type { ConditionSite, SiteWeather } from "@/types";
+import { defaultLocale, type Locale } from "@/i18n/config";
 
 const FORECAST_ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 
@@ -38,51 +39,95 @@ export class WeatherUnavailableError extends Error {
 /* ── WMO weather codes ────────────────────────────────────────────
    The code table Open-Meteo documents for `weather_code`, worded for a
    mountain audience. An unlisted code falls back to the raw number rather
-   than to a guess, so a model change shows up as something to fix. */
-const WMO_DESCRIPTIONS: Record<number, string> = {
-  0:  "Clear sky",
-  1:  "Mainly clear",
-  2:  "Partly cloudy",
-  3:  "Overcast",
-  45: "Fog",
-  48: "Rime fog",
-  51: "Light drizzle",
-  53: "Drizzle",
-  55: "Heavy drizzle",
-  56: "Light freezing drizzle",
-  57: "Freezing drizzle",
-  61: "Light rain",
-  63: "Rain",
-  65: "Heavy rain",
-  66: "Light freezing rain",
-  67: "Freezing rain",
-  71: "Light snow",
-  73: "Moderate snow",
-  75: "Heavy snow",
-  77: "Snow grains",
-  80: "Light rain showers",
-  81: "Rain showers",
-  82: "Violent rain showers",
-  85: "Light snow showers",
-  86: "Heavy snow showers",
-  95: "Thunderstorm",
-  96: "Thunderstorm with hail",
-  99: "Thunderstorm with heavy hail",
+   than to a guess, so a model change shows up as something to fix.
+
+   These sit here rather than in the dictionaries because they belong to the
+   code table itself: adding a code means adding a row to every language at
+   once, which a single table makes obvious. */
+const WMO_DESCRIPTIONS: Record<Locale, Record<number, string>> = {
+  en: {
+    0:  "Clear sky",
+    1:  "Mainly clear",
+    2:  "Partly cloudy",
+    3:  "Overcast",
+    45: "Fog",
+    48: "Rime fog",
+    51: "Light drizzle",
+    53: "Drizzle",
+    55: "Heavy drizzle",
+    56: "Light freezing drizzle",
+    57: "Freezing drizzle",
+    61: "Light rain",
+    63: "Rain",
+    65: "Heavy rain",
+    66: "Light freezing rain",
+    67: "Freezing rain",
+    71: "Light snow",
+    73: "Moderate snow",
+    75: "Heavy snow",
+    77: "Snow grains",
+    80: "Light rain showers",
+    81: "Rain showers",
+    82: "Violent rain showers",
+    85: "Light snow showers",
+    86: "Heavy snow showers",
+    95: "Thunderstorm",
+    96: "Thunderstorm with hail",
+    99: "Thunderstorm with heavy hail",
+  },
+  de: {
+    0:  "Klarer Himmel",
+    1:  "Überwiegend klar",
+    2:  "Teilweise bewölkt",
+    3:  "Bedeckt",
+    45: "Nebel",
+    48: "Raureifnebel",
+    51: "Leichter Sprühregen",
+    53: "Sprühregen",
+    55: "Starker Sprühregen",
+    56: "Leichter gefrierender Sprühregen",
+    57: "Gefrierender Sprühregen",
+    61: "Leichter Regen",
+    63: "Regen",
+    65: "Starker Regen",
+    66: "Leichter gefrierender Regen",
+    67: "Gefrierender Regen",
+    71: "Leichter Schneefall",
+    73: "Mäßiger Schneefall",
+    75: "Starker Schneefall",
+    77: "Schneegriesel",
+    80: "Leichte Regenschauer",
+    81: "Regenschauer",
+    82: "Heftige Regenschauer",
+    85: "Leichte Schneeschauer",
+    86: "Starke Schneeschauer",
+    95: "Gewitter",
+    96: "Gewitter mit Hagel",
+    99: "Gewitter mit starkem Hagel",
+  },
 };
 
-export function describeWeatherCode(code: number): string {
-  return WMO_DESCRIPTIONS[code] ?? `WMO code ${code}`;
+export function describeWeatherCode(code: number, locale: Locale = defaultLocale): string {
+  return WMO_DESCRIPTIONS[locale][code] ?? `WMO code ${code}`;
 }
 
-const COMPASS = [
-  "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
-  "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
-] as const;
+/* The 16-point compass. German abbreviates east as "O" (Ost), so the whole
+   table differs rather than just one letter. */
+const COMPASS: Record<Locale, readonly string[]> = {
+  en: [
+    "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+    "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+  ],
+  de: [
+    "N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO",
+    "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+  ],
+};
 
 /** Meteorological bearing (the direction the wind blows *from*) to a 16-point compass label. */
-export function compassPoint(degrees: number): string {
+export function compassPoint(degrees: number, locale: Locale = defaultLocale): string {
   const normalized = (((degrees % 360) + 360) % 360);
-  return COMPASS[Math.round(normalized / 22.5) % 16];
+  return COMPASS[locale][Math.round(normalized / 22.5) % 16];
 }
 
 /* ── Response parsing ─────────────────────────────────────────────

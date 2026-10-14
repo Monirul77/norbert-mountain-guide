@@ -1,5 +1,6 @@
 import type { MapRegion } from "@/types";
-import { expeditions } from "./expeditions";
+import { defaultLocale } from "@/i18n/config";
+import { getExpeditions } from "./expeditions";
 
 /*
  * ─────────────────────────────────────────────────────────────
@@ -14,6 +15,12 @@ import { expeditions } from "./expeditions";
  * `conditions.ts`. Adding an expedition there puts it on the locator with no
  * change here.
  *
+ * This list is NOT per-locale. The ids and coordinates are language-neutral,
+ * and the destination names are place and event names that read the same in
+ * every language, so they are taken from the default locale's expeditions.
+ * Only the region's own display name is translated, through `map.regions` in
+ * the dictionaries — `label` below is the English name and the fallback.
+ *
  * The coordinates are rounded region centres (roughly one decimal degree, so
  * tens of kilometres). They are good enough to show WHERE in the world a
  * region sits and nothing more — they are not survey data, not route data,
@@ -25,7 +32,9 @@ import { expeditions } from "./expeditions";
 
 /** Names of expeditions filed under a given `region` value in expeditions.ts. */
 function destinationsIn(region: string): string[] {
-  return expeditions.filter((e) => e.region === region).map((e) => e.title);
+  return getExpeditions(defaultLocale)
+    .filter((e) => e.region === region)
+    .map((e) => e.title);
 }
 
 export const mapRegions: MapRegion[] = [

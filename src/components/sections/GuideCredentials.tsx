@@ -1,10 +1,13 @@
 import type { Credential } from "@/types";
+import type { Dictionary } from "@/i18n";
 
 interface GuideCredentialsProps {
   credentials: Credential[];
+  dict: Dictionary;
 }
 
-export default function GuideCredentials({ credentials }: GuideCredentialsProps) {
+export default function GuideCredentials({ credentials, dict }: GuideCredentialsProps) {
+  const t = dict.credentials;
   const doubled = [...credentials, ...credentials];
 
   return (
@@ -15,20 +18,19 @@ export default function GuideCredentials({ credentials }: GuideCredentialsProps)
           {/* ── Left: context ── */}
           <div className="lg:w-[260px] flex-shrink-0">
             <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-4">
-              Credentials
+              {t.eyebrow}
             </p>
             <h2
               className="font-serif font-medium text-white leading-[1.08]"
               style={{ fontSize: "clamp(30px, 2.8vw, 44px)" }}
             >
-              Professional
+              {t.headingLine1}
               <br />
-              Qualifications.
+              {t.headingLine2}
             </h2>
 
             <p className="font-sans text-[13px] text-white/40 leading-relaxed mt-5 max-w-[280px]">
-              Every certification was earned through years of practice in the
-              mountains — across Europe, Canada, and beyond.
+              {t.body}
             </p>
 
             {/* Stat */}
@@ -39,7 +41,7 @@ export default function GuideCredentials({ credentials }: GuideCredentialsProps)
                   {credentials.length}
                 </span>
                 <p className="font-sans text-[10px] tracking-[0.2em] uppercase text-white/30 mt-1">
-                  Active Certifications
+                  {t.activeCertifications}
                 </p>
               </div>
             </div>

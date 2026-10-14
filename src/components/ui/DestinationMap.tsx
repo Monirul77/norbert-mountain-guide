@@ -37,10 +37,12 @@ import {
   viewBasis,
 } from "@/lib/globeProjection";
 import type { ConditionSite } from "@/types";
+import { format, type Dictionary } from "@/i18n";
 
 interface DestinationMapProps {
   /** Reused from the section above, to mark which regions have a report. */
   sites: ConditionSite[];
+  t: Dictionary["map"];
 }
 
 /** Converted once for the whole module — a frame then costs only arithmetic. */
@@ -65,8 +67,12 @@ const INITIAL_BASIS = viewBasis(INITIAL_LON, INITIAL_LAT);
 const INITIAL_LAND = landPath(RING_VECTORS, INITIAL_BASIS, GLOBE);
 const INITIAL_GRATICULE = graticulePath(INITIAL_BASIS, GLOBE);
 
-const formatLat = (lat: number) => `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? "N" : "S"}`;
-const formatLon = (lon: number) => `${Math.abs(lon).toFixed(1)}°${lon >= 0 ? "E" : "W"}`;
+type Cardinal = Dictionary["map"]["cardinal"];
+
+const formatLat = (lat: number, c: Cardinal) =>
+  `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? c.north : c.south}`;
+const formatLon = (lon: number, c: Cardinal) =>
+  `${Math.abs(lon).toFixed(1)}°${lon >= 0 ? c.east : c.west}`;
 
 /** Shortest signed way round from a to b, so a tween never takes the long road. */
 function shortestDelta(from: number, to: number) {
@@ -77,7 +83,11 @@ function shortestDelta(from: number, to: number) {
 }
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-export default function DestinationMap({ sites }: DestinationMapProps) {
+export default function DestinationMap({ sites, t }: DestinationMapProps) {
+  /* `mapRegions` carries the English name as a fallback; the translated one is
+     looked up by region id. */
+  const regionLabel = (id: string, fallback: string) =>
+    t.regions[id as keyof Dictionary["map"]["regions"]] ?? fallback;
   const [selectedId, setSelectedId] = useState<string>(DEFAULT_REGION?.id ?? "");
   const clipId = `globe-clip-${useId().replace(/:/g, "")}`;
 
@@ -286,10 +296,10 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">
         <div className="flex items-center gap-2.5">
           <MapPin size={16} className="text-t-accent flex-shrink-0" strokeWidth={1.5} />
-          <h3 className="font-serif text-white text-[20px] font-medium">Where I Guide</h3>
+          <h3 className="font-serif text-white text-[20px] font-medium">{t.heading}</h3>
         </div>
         <p className="font-sans text-[10px] tracking-[0.14em] uppercase text-white/30">
-          Drag to spin — illustrative map, not for navigation
+          {t.hint}
         </p>
       </div>
 
@@ -301,7 +311,7 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
             viewBox={`0 0 ${GLOBE.width} ${GLOBE.height}`}
             className="w-full h-auto block max-w-[600px] mx-auto touch-none select-none cursor-grab active:cursor-grabbing"
             role="img"
-            aria-label={`Globe marking ${mapRegions.length} guiding regions. It can be dragged to spin; the list beside it gives the same information as text.`}
+            aria-label={format(t.globeLabel, { count: mapRegions.length })}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
@@ -372,7 +382,7 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
                   style={visible ? undefined : { display: "none" }}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${region.label}, ${formatLat(region.lat)} ${formatLon(region.lon)}`}
+                  aria-label={`${regionLabel(region.id, region.label)}, ${formatLat(region.lat, t.cardinal)} ${formatLon(region.lon, t.cardinal)}`}
                   aria-pressed={isSelected}
                   onClick={() => selectFromMarker(region.id)}
                   onKeyDown={(event) => {
@@ -416,7 +426,7 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
                       fontSize={15}
                       style={{ fontFamily: "var(--font-sans)" }}
                     >
-                      {region.label}
+                      {regionLabel(region.id, region.label)}
                     </text>
                   )}
                 </g>
@@ -449,11 +459,11 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
                           isSelected ? "text-white" : "text-white/55"
                         }`}
                       >
-                        {region.label}
+                        {regionLabel(region.id, region.label)}
                       </span>
                     </span>
                     <span className="font-sans text-[10px] text-white/30 flex-shrink-0 tabular-nums">
-                      {formatLat(region.lat)}
+                      {formatLat(region.lat, t.cardinal)}
                     </span>
                   </button>
                 </li>
@@ -464,10 +474,11 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
           {/* Readout for the selected region */}
           <div className="mt-5" aria-live="polite">
             <p className="font-sans text-[10px] tracking-[0.14em] uppercase text-white/40 mb-1.5">
-              {selected.label}
+              {regionLabel(selected.id, selected.label)}
             </p>
             <p className="font-sans text-[11px] text-white/30 tabular-nums mb-3">
-              {formatLat(selected.lat)} {formatLon(selected.lon)} · approximate centre
+              {formatLat(selected.lat, t.cardinal)} {formatLon(selected.lon, t.cardinal)} ·{" "}
+              {t.approximateCentre}
             </p>
 
             {selected.destinations.length > 0 ? (
@@ -480,13 +491,13 @@ export default function DestinationMap({ sites }: DestinationMapProps) {
               </ul>
             ) : (
               <p className="font-sans text-[13px] text-white/50 leading-snug">
-                No expedition listed here yet.
+                {t.noExpeditions}
               </p>
             )}
 
             {selectedCondition && (
               <p className="font-sans text-[11px] text-white/35 leading-relaxed mt-3 pt-3 border-t border-white/8">
-                Live report above covers {selectedCondition.location}.
+                {format(t.liveReport, { location: selectedCondition.location })}
               </p>
             )}
           </div>

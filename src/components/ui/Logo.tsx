@@ -1,6 +1,8 @@
 import Image from "next/image";
 
 interface LogoProps {
+  /** Alternative text, translated by the caller. */
+  alt: string;
   /** Tailwind height utility; width follows the artwork's aspect ratio. */
   heightClass?: string;
   /** Preload the mark — set on the navbar, which renders above the fold. */
@@ -19,12 +21,12 @@ const NIGHT = { w: 1222, h: 547 };
  * reading the theme in JS: the theme class is applied on the client after
  * hydration, so a JS swap would flash the wrong logo on first paint.
  */
-export default function Logo({ heightClass = "h-16", preload = false }: LogoProps) {
+export default function Logo({ alt, heightClass = "h-16", preload = false }: LogoProps) {
   return (
     <>
       <Image
         src="/images/logo-day.png"
-        alt="Norb.Rocks — Ski &amp; Mountaineering Guide"
+        alt={alt}
         width={DAY.w}
         height={DAY.h}
         preload={preload}
@@ -32,7 +34,7 @@ export default function Logo({ heightClass = "h-16", preload = false }: LogoProp
       />
       <Image
         src="/images/logo-night.png"
-        alt="Norb.Rocks — Ski &amp; Mountaineering Guide"
+        alt={alt}
         width={NIGHT.w}
         height={NIGHT.h}
         preload={preload}

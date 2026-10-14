@@ -1,12 +1,22 @@
 import Image from "next/image";
 import { Clock, Users, CalendarDays } from "lucide-react";
 import type { Expedition } from "@/types";
+import { format, type Dictionary } from "@/i18n";
 
 interface ExpeditionCardProps {
   expedition: Expedition;
+  dict: Dictionary;
 }
 
-export default function ExpeditionCard({ expedition }: ExpeditionCardProps) {
+export default function ExpeditionCard({ expedition, dict }: ExpeditionCardProps) {
+  // `region` and `difficulty` are language-neutral keys in the data, so both
+  // are looked up here rather than carried translated. An unmapped key falls
+  // back to the key itself instead of rendering blank.
+  const region = dict.regions[expedition.region as keyof Dictionary["regions"]] ?? expedition.region;
+  const difficulty = expedition.difficulty
+    ? dict.difficulty[expedition.difficulty]
+    : undefined;
+
   return (
     <div className="relative flex-shrink-0 w-[210px] h-[310px] overflow-hidden cursor-pointer group">
       <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.06]">
@@ -34,7 +44,7 @@ export default function ExpeditionCard({ expedition }: ExpeditionCardProps) {
       {/* Content */}
       <div className="absolute inset-0 flex flex-col justify-end p-5">
         <p className="text-[10px] text-t-accent tracking-[0.16em] uppercase font-sans mb-1.5">
-          {expedition.region}
+          {region}
         </p>
         <h3 className="text-white font-serif text-[19px] font-medium leading-tight mb-1.5">
           {expedition.title}
@@ -63,13 +73,13 @@ export default function ExpeditionCard({ expedition }: ExpeditionCardProps) {
               {expedition.days !== undefined && (
                 <span className="flex items-center gap-1.5 text-white/65 text-[10.5px] font-sans">
                   <Clock size={10} className="flex-shrink-0" />
-                  {expedition.days} Days
+                  {format(dict.expeditionCard.days, { days: expedition.days })}
                 </span>
               )}
-              {expedition.difficulty && (
+              {difficulty && (
                 <span className="flex items-center gap-1.5 text-white/65 text-[10.5px] font-sans">
                   <Users size={10} className="flex-shrink-0" />
-                  {expedition.difficulty}
+                  {difficulty}
                 </span>
               )}
             </>

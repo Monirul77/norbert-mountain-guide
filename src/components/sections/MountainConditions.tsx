@@ -6,9 +6,16 @@ import DestinationMap from "@/components/ui/DestinationMap";
 import type { ConditionSite, SiteWeather } from "@/types";
 import { useMountainConditions } from "@/hooks/useMountainConditions";
 import { compassPoint, describeWeatherCode, STALE_AFTER_MS } from "@/lib/weather";
+import { format, type Dictionary } from "@/i18n";
+import type { Locale } from "@/i18n/config";
+
+type ConditionsText = Dictionary["conditions"];
 
 interface MountainConditionsProps {
   sites: ConditionSite[];
+  locale: Locale;
+  t: ConditionsText;
+  mapText: Dictionary["map"];
 }
 
 /* ── Formatting ───────────────────────────────────────────────────
@@ -25,16 +32,16 @@ function formatCentimetres(cm: number): string {
   return `${Number(cm.toFixed(1))} cm`;
 }
 
-function formatRelative(fromMs: number, nowMs: number): string {
+function formatRelative(fromMs: number, nowMs: number, t: ConditionsText): string {
   const minutes = Math.round((nowMs - fromMs) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes === 1) return "1 minute ago";
-  if (minutes < 60) return `${minutes} minutes ago`;
+  if (minutes < 1) return t.relative.justNow;
+  if (minutes === 1) return t.relative.oneMinute;
+  if (minutes < 60) return format(t.relative.minutes, { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours === 1) return "1 hour ago";
-  if (hours < 24) return `${hours} hours ago`;
+  if (hours === 1) return t.relative.oneHour;
+  if (hours < 24) return format(t.relative.hours, { count: hours });
   const days = Math.round(hours / 24);
-  return days === 1 ? "1 day ago" : `${days} days ago`;
+  return days === 1 ? t.relative.oneDay : format(t.relative.days, { count: days });
 }
 
 /**
@@ -74,10 +81,10 @@ function StatRow({ icon, label, children }: {
 }
 
 /** The avalanche block is identical in every state: it is editorial, not fetched. */
-function AvalancheRow({ site }: { site: ConditionSite }) {
+function AvalancheRow({ site, t }: { site: ConditionSite; t: ConditionsText }) {
   const { avalancheForecast: forecast } = site;
   return (
-    <StatRow icon={<AlertTriangle size={14} strokeWidth={1.5} />} label="Avalanche">
+    <StatRow icon={<AlertTriangle size={14} strokeWidth={1.5} />} label={t.avalanche}>
       <a
         href={forecast.url}
         target="_blank"
@@ -91,7 +98,7 @@ function AvalancheRow({ site }: { site: ConditionSite }) {
         />
       </a>
       <p className="font-sans text-[11px] text-white/35 mt-0.5">
-        Official bulletin &mdash; {forecast.region}
+        {format(t.officialBulletin, { region: forecast.region })}
       </p>
     </StatRow>
   );
@@ -117,7 +124,7 @@ function SkeletonBar({ className }: { className: string }) {
   return <span className={`block bg-white/15 rounded-sm animate-pulse ${className}`} />;
 }
 
-function LoadingCard({ site }: { site: ConditionSite }) {
+function LoadingCard({ site, t }: { site: ConditionSite; t: ConditionsText }) {
   return (
     <CardShell>
       <CardHeader
@@ -126,24 +133,28 @@ function LoadingCard({ site }: { site: ConditionSite }) {
         subtitle={site.terrain}
       />
       <div className="space-y-3.5">
-        <StatRow icon={<Snowflake size={14} strokeWidth={1.5} />} label="Snow">
+        <StatRow icon={<Snowflake size={14} strokeWidth={1.5} />} label={t.snow}>
           <SkeletonBar className="h-[13px] w-40 mt-1" />
           <SkeletonBar className="h-[13px] w-32 mt-1.5" />
         </StatRow>
-        <StatRow icon={<Wind size={14} strokeWidth={1.5} />} label="Wind">
+        <StatRow icon={<Wind size={14} strokeWidth={1.5} />} label={t.wind}>
           <SkeletonBar className="h-[13px] w-24 mt-1" />
         </StatRow>
-        <AvalancheRow site={site} />
+        <AvalancheRow site={site} t={t} />
       </div>
       <div className="flex items-center gap-1.5 mt-6 pt-5 border-t border-white/8">
         <Clock size={11} className="text-white/30" strokeWidth={1.5} />
-        <p className="font-sans text-[10px] text-white/30 tracking-wide">Loading live conditions&hellip;</p>
+        <p className="font-sans text-[10px] text-white/30 tracking-wide">{t.loading}</p>
       </div>
     </CardShell>
   );
 }
 
-function UnavailableCard({ site, onRetry }: { site: ConditionSite; onRetry: () => void }) {
+function UnavailableCard({ site, t, onRetry }: {
+  site: ConditionSite;
+  t: ConditionsText;
+  onRetry: () => void;
+}) {
   return (
     <CardShell>
       <CardHeader
@@ -152,17 +163,17 @@ function UnavailableCard({ site, onRetry }: { site: ConditionSite; onRetry: () =
         subtitle={site.terrain}
       />
       <div className="space-y-3.5">
-        <StatRow icon={<Snowflake size={14} strokeWidth={1.5} />} label="Snow">
-          <p className="font-sans text-[13px] text-white/45">No reading available</p>
+        <StatRow icon={<Snowflake size={14} strokeWidth={1.5} />} label={t.snow}>
+          <p className="font-sans text-[13px] text-white/45">{t.noReading}</p>
         </StatRow>
-        <StatRow icon={<Wind size={14} strokeWidth={1.5} />} label="Wind">
-          <p className="font-sans text-[13px] text-white/45">No reading available</p>
+        <StatRow icon={<Wind size={14} strokeWidth={1.5} />} label={t.wind}>
+          <p className="font-sans text-[13px] text-white/45">{t.noReading}</p>
         </StatRow>
-        <AvalancheRow site={site} />
+        <AvalancheRow site={site} t={t} />
       </div>
       <div className="flex items-center justify-between gap-3 mt-6 pt-5 border-t border-white/8">
         <p className="font-sans text-[10px] text-white/30 tracking-wide">
-          Live conditions unavailable
+          {t.unavailable}
         </p>
         <button
           type="button"
@@ -170,17 +181,19 @@ function UnavailableCard({ site, onRetry }: { site: ConditionSite; onRetry: () =
           className="inline-flex items-center gap-1.5 font-sans text-[10px] tracking-[0.14em] uppercase text-white/50 hover:text-t-accent transition-colors duration-200"
         >
           <RotateCw size={11} strokeWidth={1.5} />
-          Retry
+          {t.retry}
         </button>
       </div>
     </CardShell>
   );
 }
 
-function ReadyCard({ site, weather, now }: {
+function ReadyCard({ site, weather, now, locale, t }: {
   site: ConditionSite;
   weather: SiteWeather;
   now: number;
+  locale: Locale;
+  t: ConditionsText;
 }) {
   const isStale = now - weather.observedAt > STALE_AFTER_MS;
 
@@ -196,48 +209,50 @@ function ReadyCard({ site, weather, now }: {
             {formatTemperature(weather.temperatureC)}
           </span>
         }
-        subtitle={`${describeWeatherCode(weather.weatherCode)} · ${weather.elevationM} m · ${site.terrain}`}
+        subtitle={`${describeWeatherCode(weather.weatherCode, locale)} · ${weather.elevationM} m · ${site.terrain}`}
       />
 
       <div className="space-y-3.5">
         {/* Modelled past and forecast future are labelled on their own lines —
             they are different claims and must not read as one figure. */}
-        <StatRow icon={<Snowflake size={14} strokeWidth={1.5} />} label="Snow">
+        <StatRow icon={<Snowflake size={14} strokeWidth={1.5} />} label={t.snow}>
           <p className="font-sans text-[13px] text-white/80">
             {recent === null
-              ? "Last 24 h unavailable"
+              ? t.pastUnavailable
               : recent > 0
-                ? `${formatCentimetres(recent)} modelled, last 24 h`
-                : "No snow modelled, last 24 h"}
+                ? format(t.pastSnow, { amount: formatCentimetres(recent) })
+                : t.pastNone}
           </p>
           <p className="font-sans text-[13px] text-white/55 mt-0.5">
             {forecast === null
-              ? "Next 24 h unavailable"
+              ? t.nextUnavailable
               : forecast > 0
-                ? `${formatCentimetres(forecast)} forecast, next 24 h`
-                : "None forecast, next 24 h"}
+                ? format(t.nextSnow, { amount: formatCentimetres(forecast) })
+                : t.nextNone}
           </p>
         </StatRow>
 
-        <StatRow icon={<Wind size={14} strokeWidth={1.5} />} label="Wind">
+        <StatRow icon={<Wind size={14} strokeWidth={1.5} />} label={t.wind}>
           <p className="font-sans text-[13px] text-white/80">
-            {Math.round(weather.windSpeedKmh)} km/h {compassPoint(weather.windDirectionDeg)}
+            {Math.round(weather.windSpeedKmh)} km/h {compassPoint(weather.windDirectionDeg, locale)}
           </p>
         </StatRow>
 
-        <AvalancheRow site={site} />
+        <AvalancheRow site={site} t={t} />
       </div>
 
       <div className="flex items-center gap-1.5 mt-6 pt-5 border-t border-white/8">
         <Clock size={11} className="text-white/30 flex-shrink-0" strokeWidth={1.5} />
         <p className="font-sans text-[10px] text-white/30 tracking-wide">
-          {formatLocalTime(weather.observedAt, weather.utcOffsetSeconds)} local
+          {format(t.localTime, {
+            time: formatLocalTime(weather.observedAt, weather.utcOffsetSeconds),
+          })}
           {" · "}
-          {formatRelative(weather.observedAt, now)}
+          {formatRelative(weather.observedAt, now, t)}
         </p>
         {isStale && (
           <span className="font-sans text-[9px] tracking-[0.14em] uppercase text-amber-400 border border-amber-400/40 px-1.5 py-0.5 ml-auto flex-shrink-0">
-            Delayed
+            {t.delayed}
           </span>
         )}
       </div>
@@ -247,7 +262,12 @@ function ReadyCard({ site, weather, now }: {
 
 /* ── Section ──────────────────────────────────────────────────────── */
 
-export default function MountainConditions({ sites }: MountainConditionsProps) {
+export default function MountainConditions({
+  sites,
+  locale,
+  t,
+  mapText,
+}: MountainConditionsProps) {
   const { status, weather, retry } = useMountainConditions(sites);
 
   // Relative timestamps and the staleness badge are time-dependent, so the
@@ -266,23 +286,23 @@ export default function MountainConditions({ sites }: MountainConditionsProps) {
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-12">
           <div className="anim-fade-left">
             <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-4">
-              Mountain Conditions
+              {t.eyebrow}
             </p>
             <h2 className="font-serif font-medium text-white leading-[1.1]"
                 style={{ fontSize: "clamp(32px, 3vw, 46px)" }}>
-              Current Conditions
+              {t.heading}
             </h2>
           </div>
           <div className="font-sans text-[12px] text-white/35 tracking-wide lg:text-right anim-fade-right">
             <p>
-              Live weather model data &mdash;{" "}
+              {t.liveDataPrefix} &mdash;{" "}
               <a
                 href="https://open-meteo.com/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline underline-offset-2 hover:text-white/65 transition-colors duration-200"
               >
-                Weather data by Open-Meteo.com
+                {t.attribution}
               </a>
               {", "}
               <a
@@ -291,12 +311,11 @@ export default function MountainConditions({ sites }: MountainConditionsProps) {
                 rel="noopener noreferrer"
                 className="underline underline-offset-2 hover:text-white/65 transition-colors duration-200"
               >
-                CC BY 4.0
+                {t.licence}
               </a>
             </p>
             <p className="mt-1 text-white/30">
-              A forecast model, not a snowpack observation. Always check the
-              avalanche bulletin before you go.
+              {t.disclaimer}
             </p>
           </div>
         </div>
@@ -305,15 +324,26 @@ export default function MountainConditions({ sites }: MountainConditionsProps) {
         <div className="flex flex-col md:flex-row gap-3">
           {sites.map((site) => {
             const reading = weather[site.id];
-            if (status === "loading") return <LoadingCard key={site.id} site={site} />;
-            if (!reading) return <UnavailableCard key={site.id} site={site} onRetry={retry} />;
-            return <ReadyCard key={site.id} site={site} weather={reading} now={now} />;
+            if (status === "loading") return <LoadingCard key={site.id} site={site} t={t} />;
+            if (!reading) {
+              return <UnavailableCard key={site.id} site={site} t={t} onRetry={retry} />;
+            }
+            return (
+              <ReadyCard
+                key={site.id}
+                site={site}
+                weather={reading}
+                now={now}
+                locale={locale}
+                t={t}
+              />
+            );
           })}
         </div>
 
         {/* Where those sites are — a hand-drawn globe, not a live map service. */}
         <div className="mt-3">
-          <DestinationMap sites={sites} />
+          <DestinationMap sites={sites} t={mapText} />
         </div>
       </div>
     </section>

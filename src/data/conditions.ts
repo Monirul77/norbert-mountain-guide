@@ -1,4 +1,5 @@
 import type { ConditionSite } from "@/types";
+import type { Locale } from "@/i18n/config";
 
 /*
  * The three areas the Current Conditions section reports on.
@@ -15,8 +16,13 @@ import type { ConditionSite } from "@/types";
  * Avalanche danger is deliberately absent. It is a judgement published by a
  * regional warning service, not something derivable from a weather model, so
  * each site carries a link to its official bulletin instead.
+ *
+ * Only `terrain` is translated. Place names, the warning services' own names
+ * and the forecast regions they publish under are reproduced exactly as those
+ * services write them, in every language — a bulletin is easier to find under
+ * the name it is actually published with.
  */
-export const conditionSites: ConditionSite[] = [
+const en: ConditionSite[] = [
   {
     id: "lofoten",
     location: "Lofoten",
@@ -63,3 +69,48 @@ export const conditionSites: ConditionSite[] = [
     },
   },
 ];
+
+const de: ConditionSite[] = [
+  {
+    id: "lofoten",
+    location: "Lofoten",
+    latitude: 68.357,
+    longitude: 14.7923,
+    terrain: "Higravtindan-Massiv, Austvågøya",
+    avalancheForecast: {
+      service: "Varsom (NVE)",
+      region: "Lofoten og Vesterålen",
+      url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
+    },
+  },
+  {
+    id: "valdez",
+    location: "Valdez",
+    latitude: 61.12861,
+    longitude: -145.72972,
+    terrain: "Thompson Pass, Chugach-Gebirge",
+    avalancheForecast: {
+      service: "Valdez Avalanche Center",
+      region: "Thompson Pass",
+      url: "https://alaskasnow.org/valdez/",
+    },
+  },
+  {
+    id: "st-christoph",
+    location: "St. Christoph",
+    latitude: 47.127222,
+    longitude: 10.213056,
+    terrain: "St. Christoph am Arlberg, Tirol",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Tirol",
+      region: "Arlberg, Tirol",
+      url: "https://www.avalanche.report/bulletin",
+    },
+  },
+];
+
+const conditionSites: Record<Locale, ConditionSite[]> = { en, de };
+
+export function getConditionSites(locale: Locale): ConditionSite[] {
+  return conditionSites[locale];
+}

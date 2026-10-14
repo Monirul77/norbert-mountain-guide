@@ -3,9 +3,16 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { navItems } from "@/data/navigation";
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
+import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import { localePath, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n";
+
+interface NavbarProps {
+  locale: Locale;
+  dict: Dictionary;
+}
 
 function MoonIcon() {
   return (
@@ -24,7 +31,7 @@ function SunIcon() {
   );
 }
 
-export default function Navbar() {
+export default function Navbar({ locale, dict }: NavbarProps) {
   const [scrolled, setScrolled]       = useState(false);
   const [mobileOpen, setMobileOpen]   = useState(false);
   const [nightMode, setNightMode]     = useState(false);
@@ -63,16 +70,20 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-[92px]">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center flex-shrink-0" aria-label="Norb.Rocks — home">
-            <Logo heightClass="h-16 lg:h-[72px]" preload />
+          <Link
+            href={localePath(locale, "/")}
+            className="flex items-center flex-shrink-0"
+            aria-label={dict.common.homeAriaLabel}
+          >
+            <Logo alt={dict.common.logoAlt} heightClass="h-16 lg:h-[72px]" preload />
           </Link>
 
           {/* Desktop nav */}
           <nav className="hidden lg:flex items-center gap-8">
-            {navItems.map((item) => (
+            {dict.nav.items.map((item) => (
               <Link
                 key={item.href}
-                href={item.href}
+                href={localePath(locale, item.href)}
                 className="nav-link text-white/75 hover:text-white font-sans text-[12px] tracking-wide transition-colors duration-200"
               >
                 {item.label}
@@ -82,26 +93,32 @@ export default function Navbar() {
 
           {/* Right actions */}
           <div className="flex items-center gap-3">
+            <LanguageSwitcher
+              current={locale}
+              label={dict.common.languageSwitcherLabel}
+              className="nav-ctl"
+            />
+
             {/* Day / Night toggle */}
             <button
               onClick={toggleNight}
-              aria-label={nightMode ? "Switch to day mode" : "Switch to night mode"}
-              title={nightMode ? "Day Mode" : "Night Mode"}
+              aria-label={nightMode ? dict.nav.switchToDay : dict.nav.switchToNight}
+              title={nightMode ? dict.nav.dayMode : dict.nav.nightMode}
               className="nav-ctl text-white/55 hover:text-t-accent transition-colors duration-200 p-1.5"
             >
               {nightMode ? <SunIcon /> : <MoonIcon />}
             </button>
 
             <div className="hidden lg:block">
-              <Button variant="gold" size="sm" href="/#connect">
-                Plan Your Adventure
+              <Button variant="gold" size="sm" href={localePath(locale, "/#connect")}>
+                {dict.common.planYourAdventure}
               </Button>
             </div>
 
             <button
               className="nav-ctl text-white/70 hover:text-white transition-colors duration-200 p-1"
               onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Toggle menu"
+              aria-label={dict.nav.toggleMenu}
             >
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -116,10 +133,10 @@ export default function Navbar() {
         }`}
       >
         <div className="px-6 py-7 flex flex-col gap-5">
-          {navItems.map((item) => (
+          {dict.nav.items.map((item) => (
             <Link
               key={item.href}
-              href={item.href}
+              href={localePath(locale, item.href)}
               className="nav-link text-white/80 hover:text-white font-sans text-[13px] tracking-wide py-0.5 transition-colors"
               onClick={() => setMobileOpen(false)}
             >
@@ -128,7 +145,7 @@ export default function Navbar() {
           ))}
           <div className="pt-2 flex items-center gap-4">
             <Button variant="gold" size="sm" href="#connect">
-              Plan Your Adventure
+              {dict.common.planYourAdventure}
             </Button>
             <button onClick={toggleNight} className="nav-ctl text-white/55 hover:text-t-accent transition-colors duration-200 p-1">
               {nightMode ? <SunIcon /> : <MoonIcon />}
