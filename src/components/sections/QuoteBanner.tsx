@@ -1,4 +1,12 @@
-export default function QuoteBanner() {
+import type { Dictionary } from "@/i18n";
+
+interface QuoteBannerProps {
+  dict: Dictionary;
+}
+
+export default function QuoteBanner({ dict }: QuoteBannerProps) {
+  const t = dict.quote;
+
   return (
     <section id="stories" className="bg-t-bg-alt border-y border-t-border">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
@@ -16,19 +24,18 @@ export default function QuoteBanner() {
           {/* Quote */}
           <blockquote className="flex-1 text-center">
             <p className="font-display italic text-t-text text-[18px] md:text-[21px] leading-[1.65] font-normal">
-              &ldquo;The mountains do not reward speed,
-              <br className="hidden md:block" /> they reveal themselves to
-              those who are present.&rdquo;
+              &ldquo;{t.line1}
+              <br className="hidden md:block" /> {t.line2}&rdquo;
             </p>
           </blockquote>
 
           {/* Attribution */}
           <div className="flex-shrink-0 text-right hidden md:block">
             <p className="font-sans text-[11px] tracking-[0.15em] uppercase text-t-text font-medium mb-1.5">
-              &mdash; NORBERT
+              {t.attribution}
             </p>
             <p className="font-sans text-[10px] text-t-muted tracking-wide">
-              IFMGA Mountain Guide
+              {t.role}
             </p>
           </div>
         </div>

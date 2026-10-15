@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { ShieldCheck, Siren, GraduationCap, Backpack, Gauge, Check, ClipboardCheck, ArrowRight } from "lucide-react";
 import type { GuideInfoItem, DifficultyLevel } from "@/types";
+import { localePath, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n";
 
 interface GuideInformationProps {
   items: GuideInfoItem[];
   difficulty: DifficultyLevel[];
+  locale: Locale;
+  dict: Dictionary;
 }
 
 const iconMap: Record<
@@ -22,22 +26,6 @@ const difficultyAccent: Record<DifficultyLevel["label"], string> = {
   Moderate: "bg-amber-400",
   Advanced: "bg-orange-400",
 };
-
-/** The two pre-trip form pages, surfaced from the Preparation section. */
-const preTripForms = [
-  {
-    href: "/skill-assessment",
-    label: "Skill Assessment",
-    description:
-      "A short self-assessment of your experience and fitness, so I can match you to the right expedition and prepare properly for it.",
-  },
-  {
-    href: "/waiver",
-    label: "Sign the Waiver",
-    description:
-      "Every guest signs an acknowledgement of risk before we set out. Please read and complete it ahead of your trip.",
-  },
-];
 
 function InfoCard({ item }: { item: GuideInfoItem }) {
   const Icon = iconMap[item.icon] ?? ShieldCheck;
@@ -68,7 +56,14 @@ function InfoCard({ item }: { item: GuideInfoItem }) {
   );
 }
 
-export default function GuideInformation({ items, difficulty }: GuideInformationProps) {
+export default function GuideInformation({
+  items,
+  difficulty,
+  locale,
+  dict,
+}: GuideInformationProps) {
+  const t = dict.guideInfo;
+
   return (
     <section
       id="preparation"
@@ -79,22 +74,20 @@ export default function GuideInformation({ items, difficulty }: GuideInformation
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-20 mb-10">
           <div className="lg:w-[260px] flex-shrink-0 anim-fade-left">
             <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-4">
-              Preparation
+              {t.eyebrow}
             </p>
             <h2
               className="font-serif font-medium text-t-text leading-[1.1]"
               style={{ fontSize: "clamp(28px, 2.4vw, 38px)" }}
             >
-              Prepared for
+              {t.headingLine1}
               <br />
-              the mountains.
+              {t.headingLine2}
             </h2>
           </div>
           <div className="flex-1 flex items-end">
             <p className="font-sans text-[13px] text-t-muted leading-relaxed max-w-[440px]">
-              Safety and preparation sit quietly behind every trip. Here is how I
-              stay ready — and how we get you ready — long before we reach the
-              trailhead.
+              {t.body}
             </p>
           </div>
         </div>
@@ -111,7 +104,7 @@ export default function GuideInformation({ items, difficulty }: GuideInformation
           <div className="flex items-center gap-2.5 mb-6">
             <Gauge size={18} className="text-t-accent" strokeWidth={1.5} />
             <h3 className="font-serif text-t-text text-[18px] font-medium">
-              Trip Difficulty Scale
+              {t.difficultyScale}
             </h3>
           </div>
 
@@ -123,7 +116,7 @@ export default function GuideInformation({ items, difficulty }: GuideInformation
                     className={`w-2 h-2 rounded-full flex-shrink-0 ${difficultyAccent[level.label]}`}
                   />
                   <p className="font-sans text-[12px] tracking-[0.14em] uppercase text-t-text font-medium">
-                    {level.label}
+                    {dict.difficulty[level.label]}
                   </p>
                 </div>
                 <p className="font-sans text-t-muted text-[12.5px] leading-relaxed">
@@ -141,18 +134,18 @@ export default function GuideInformation({ items, difficulty }: GuideInformation
           <div className="flex items-center gap-2.5 mb-6">
             <ClipboardCheck size={18} className="text-t-accent" strokeWidth={1.5} />
             <h3 className="font-serif text-t-text text-[18px] font-medium">
-              Before Your Trip
+              {t.beforeYourTrip}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
-            {preTripForms.map((form) => (
+            {t.preTripForms.map((form) => (
               <div key={form.href} className="flex flex-col items-start">
                 <p className="font-sans text-t-muted text-[12.5px] leading-relaxed mb-4">
                   {form.description}
                 </p>
                 <Link
-                  href={form.href}
+                  href={localePath(locale, form.href)}
                   className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.16em] uppercase text-t-text hover:text-t-accent transition-colors duration-200 group"
                 >
                   {form.label}

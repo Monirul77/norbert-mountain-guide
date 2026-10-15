@@ -1,17 +1,20 @@
 import type { JournalPost } from "@/types";
+import type { Locale } from "@/i18n/config";
 
 /*
  * ─────────────────────────────────────────────────────────────
  * PLACEHOLDER JOURNAL ENTRIES
  * These are sample stories written to match the tone of the site.
  * Replace the objects below with real entries when the client
- * supplies final content — the rest of the app reads only from
- * this file, so no component changes are required.
+ * supplies final content — in BOTH languages. The rest of the app
+ * reads only from this file, so no component changes are required.
  * `gradient` stands in for a cover image until real photography
  * is provided (kept local, no remote assets).
+ * `date` is a pre-formatted display string, written the way each
+ * language writes a date.
  * ─────────────────────────────────────────────────────────────
  */
-export const journalPosts: JournalPost[] = [
+const en: JournalPost[] = [
   {
     id: "solitude-and-silence",
     tag: "TRIP MEMO",
@@ -77,3 +80,76 @@ export const journalPosts: JournalPost[] = [
       "Good decisions in the mountains are rarely dramatic. They are quiet, early, and made with humility.",
   },
 ];
+
+const de: JournalPost[] = [
+  {
+    id: "solitude-and-silence",
+    tag: "TOURENNOTIZ",
+    title: "Einsamkeit und Stille",
+    excerpt: "Was mich die Berge über das Stillsein gelehrt haben.",
+    date: "22. Apr. 2024",
+    readTime: 5,
+    gradient: "from-[#16263c] via-[#22374f] to-[#101c2e]",
+    body: [
+      "Wir verließen die Hütte vor dem ersten Licht, die Stirnlampen schnitten kleine Kreise in eine Welt, die völlig verstummt war. Im Frühjahr herrscht dort oben eine besondere Stille — nicht leer, sondern voll. Der Schnee hält den Klang, wie stilles Wasser ein Spiegelbild hält.",
+      "Am späten Vormittag hatte sich die Gruppe über den Grat verteilt, jede Person im eigenen Rhythmus. Niemand sprach. Zwei Stunden lang waren die einzigen Geräusche die Felle auf dem Schnee und der Wind, der die Oberfläche um uns herum neu ordnete.",
+      "Ich habe diese Linie ein Dutzend Mal geführt, doch an jenem Morgen verstand ich wieder, warum ich immer wiederkomme. Der Berg verlangt keine Leistung. Er verlangt Aufmerksamkeit.",
+    ],
+    takeaway:
+      "Stille ist nicht die Abwesenheit von Bewegung — sie ist langsam genug zu gehen, um zu bemerken, wo man ist.",
+  },
+  {
+    id: "patience-creates-perspective",
+    tag: "GELERNTE LEKTION",
+    title: "Geduld schafft Perspektive",
+    excerpt: "Manchmal lehrt der Weg mehr als der Gipfel.",
+    date: "18. März 2024",
+    readTime: 4,
+    gradient: "from-[#1e2a3e] via-[#2c3c52] to-[#141f30]",
+    body: [
+      "Zwei Tage nach dem Aufbruch drehte die Prognose. Eine Warmfront zog auf, der Lawinenlagebericht stieg um eine Stufe, und der geplante Gipfel verschwand still von der Liste.",
+      "In solchen Momenten gibt es immer eine Enttäuschung. Ich habe gelernt, die Gruppe damit sitzen zu lassen, statt darüber hinwegzugehen. Wir tranken Tee, sahen zu, wie sich die Wolken über die Scharte legten, und sprachen darüber, warum wir gekommen waren.",
+      "Als sich am letzten Morgen doch noch ein Fenster öffnete, fuhren wir eine tiefere Linie in perfektem, kaltem Schnee. Vom Gipfel sprach niemand mehr.",
+    ],
+    takeaway:
+      "Der Berg steht auch nächste Saison noch da. Geduld ist der Unterschied zwischen einer Geschichte und einer Statistik.",
+  },
+  {
+    id: "night-under-the-stars",
+    tag: "HINTER DEN KULISSEN",
+    title: "Eine Nacht unter den Sternen",
+    excerpt: "Warum gerade die einfachen Momente die reichsten sind.",
+    date: "10. Feb. 2024",
+    readTime: 6,
+    gradient: "from-[#1a2140] via-[#252d54] to-[#111629]",
+    body: [
+      "Bei einem Winterbiwak geht es nie um Komfort. Es geht um die Stunde nach dem Essen, wenn die Kocher verstummen und sich der Himmel so weit öffnet, dass man am Rand von etwas zu stehen glaubt.",
+      "Wir bauten eine Plattform unterhalb der Schulter, kochten Wasser, bis alle Flaschen warm waren, und richteten uns ein. Die Temperatur fiel schnell. Dann kamen die Sterne — kein verstreutes Licht, sondern eine Flut davon.",
+      "Eine Teilnehmerin, die sich die ganze Reise über vor der Kälte gesorgt hatte, legte sich zurück und blieb lange still. Am Morgen sagte sie mir, so ruhig habe sie sich seit Jahren nicht gefühlt.",
+    ],
+    takeaway:
+      "Die reichsten Momente in den Bergen stehen selten im Programm. Lassen Sie Raum für sie.",
+  },
+  {
+    id: "reading-the-snow",
+    tag: "TOURENNOTIZ",
+    title: "Den Schnee lesen lernen",
+    excerpt: "Der Berg spricht — wenn man langsam genug wird, um zuzuhören.",
+    date: "27. Jan. 2024",
+    readTime: 5,
+    gradient: "from-[#182c38] via-[#243f4e] to-[#122028]",
+    body: [
+      "Jede Schneedecke erzählt die Geschichte einer ganzen Saison — den frühen Frost, die Windereignisse, das Tauwetter, an das sich niemand erinnert. Zum Führen gehört, Menschen beizubringen, diese Geschichte zu lesen, statt sie zu fürchten.",
+      "Wir gruben ein Profil an einem geschützten Nordhang und arbeiteten uns gemeinsam durch die Schichten, Handhärte für Handhärte. Als wir den eingeschneiten Oberflächenreif fanden, von dem alle gelesen hatten, konnte man zusehen, wie aus einer abstrakten Idee etwas Wirkliches wurde.",
+      "Für die Abfahrt wählten wir eine sanftere Exposition. Es war die richtige Entscheidung — und vor allem verstanden alle, warum.",
+    ],
+    takeaway:
+      "Gute Entscheidungen in den Bergen sind selten dramatisch. Sie fallen leise, früh und mit Demut.",
+  },
+];
+
+const journalPosts: Record<Locale, JournalPost[]> = { en, de };
+
+export function getJournalPosts(locale: Locale): JournalPost[] {
+  return journalPosts[locale];
+}

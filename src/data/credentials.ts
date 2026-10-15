@@ -1,6 +1,7 @@
 import type { Credential } from "@/types";
+import type { Locale } from "@/i18n/config";
 
-export const credentials: Credential[] = [
+const en: Credential[] = [
   {
     id: "austrian-ski-mountaineering",
     title: "Certified Austrian Ski Mountaineering Guide",
@@ -30,3 +31,45 @@ export const credentials: Credential[] = [
     title: "ICF Certified Coach (ACC)",
   },
 ];
+
+/*
+ * The German titles use the established name of each qualification where one
+ * exists (Skiführer, Hochalpinführer), rather than a literal translation of
+ * the English wording.
+ */
+const de: Credential[] = [
+  {
+    id: "austrian-ski-mountaineering",
+    title: "Staatlich geprüfter österreichischer Skiführer",
+  },
+  {
+    id: "canadian-ski-guide",
+    title: "Kanadischer Skiführer, Level 4",
+  },
+  {
+    id: "austrian-snow-sport",
+    title: "Geprüfter österreichischer Schneesportlehrer und Trainer",
+  },
+  {
+    id: "global-guiding",
+    title: "Globale Bergführerlizenz",
+  },
+  {
+    id: "alpine-association",
+    title: "Hochalpinführer des Österreichischen Alpenvereins",
+  },
+  {
+    id: "avalanche-rescue",
+    title: "Zertifizierter Experte für Lawinenrettung",
+  },
+  {
+    id: "icf-coach",
+    title: "ICF-zertifizierter Coach (ACC)",
+  },
+];
+
+const credentials: Record<Locale, Credential[]> = { en, de };
+
+export function getCredentials(locale: Locale): Credential[] {
+  return credentials[locale];
+}

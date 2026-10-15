@@ -1,4 +1,11 @@
 import Logo from "@/components/ui/Logo";
+import { localePath, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n";
+
+interface FooterProps {
+  locale: Locale;
+  dict: Dictionary;
+}
 
 function InstagramIcon() {
   return (
@@ -25,7 +32,7 @@ function WhatsAppIcon() {
   );
 }
 
-export default function Footer() {
+export default function Footer({ locale, dict }: FooterProps) {
   return (
     <footer className="section-invert invert-tone-b bg-t-dark border-t border-white/10">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
@@ -33,18 +40,18 @@ export default function Footer() {
         <div className="flex flex-col md:flex-row items-center justify-between py-10 md:py-12 gap-8">
           {/* Logo + tagline */}
           <div className="flex flex-col items-center md:items-start gap-2.5">
-            <Logo heightClass="h-20 lg:h-24" />
+            <Logo alt={dict.common.logoAlt} heightClass="h-20 lg:h-24" />
             <span className="block text-white/40 font-sans text-[10px] tracking-widest uppercase">
-              Based in the Alps. Guiding worldwide.
+              {dict.footer.tagline}
             </span>
           </div>
 
           {/* Social icons */}
           <div className="flex items-center gap-6">
             {[
-              { label: "Instagram", href: "/#connect",                 icon: <InstagramIcon /> },
-              { label: "Email",     href: "mailto:hello@example.com",  icon: <MailIcon /> },
-              { label: "WhatsApp",  href: "/#connect",                 icon: <WhatsAppIcon /> },
+              { label: dict.footer.instagram, href: localePath(locale, "/#connect"), icon: <InstagramIcon /> },
+              { label: dict.footer.email,     href: "mailto:hello@example.com",      icon: <MailIcon /> },
+              { label: dict.footer.whatsapp,  href: localePath(locale, "/#connect"), icon: <WhatsAppIcon /> },
             ].map((s) => (
               <a
                 key={s.label}
@@ -60,8 +67,8 @@ export default function Footer() {
           {/* Legal */}
           <div className="flex items-center gap-8">
             {[
-              { label: "Privacy Policy", href: "/privacy" },
-              { label: "Imprint",        href: "/imprint" },
+              { label: dict.footer.privacy, href: localePath(locale, "/privacy") },
+              { label: dict.footer.imprint, href: localePath(locale, "/imprint") },
             ].map((link) => (
               <a
                 key={link.label}
@@ -77,7 +84,8 @@ export default function Footer() {
         {/* Bottom micro-line */}
         <div className="border-t border-white/6 py-5 text-center">
           <p className="font-sans text-[10px] text-white/20 tracking-wider">
-            IFMGA Certified &bull; Alps &bull; Norway &bull; Patagonia
+            {dict.footer.certified} &bull; {dict.map.regions.alps} &bull;{" "}
+            {dict.map.regions.norway} &bull; {dict.map.regions.patagonia}
           </p>
         </div>
       </div>

@@ -8,6 +8,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import type { SelectOption } from "@/i18n";
 
 const controlBase =
   "w-full bg-t-card border border-t-border text-t-text font-sans text-[13.5px] px-4 py-3 outline-none transition-colors duration-200 focus:border-t-accent placeholder:text-t-muted/60";
@@ -87,8 +88,13 @@ export function TextArea({ id, name, placeholder, rows = 5, error }: TextAreaPro
 interface SelectFieldProps {
   id: string;
   name?: string;
-  options: string[];
-  placeholder?: string;
+  /**
+   * Each option carries a translated `label` and the `value` that is actually
+   * submitted. The value is identical in every language, so the payload the
+   * backend receives never depends on the visitor's language.
+   */
+  options: SelectOption[];
+  placeholder: string;
   error?: string;
 }
 
@@ -96,7 +102,7 @@ export function SelectField({
   id,
   name,
   options,
-  placeholder = "Select an option",
+  placeholder,
   error,
 }: SelectFieldProps) {
   return (
@@ -111,8 +117,8 @@ export function SelectField({
         {placeholder}
       </option>
       {options.map((option) => (
-        <option key={option} value={option}>
-          {option}
+        <option key={option.value} value={option.value}>
+          {option.label}
         </option>
       ))}
     </select>
@@ -152,12 +158,12 @@ export function CheckboxField({ id, name, label, error }: CheckboxFieldProps) {
  * never renders at all but still fill in anything visually present in the
  * DOM. See backend/src/lib/honeypot.ts for how these are evaluated.
  */
-export function AntiSpamFields() {
+export function AntiSpamFields({ label }: { label: string }) {
   const [renderedAt] = useState(() => Date.now());
   return (
     <>
       <div className="absolute w-px h-px overflow-hidden -z-10" aria-hidden="true">
-        <label htmlFor="website">Leave this field blank</label>
+        <label htmlFor="website">{label}</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
       <input type="hidden" name="_t" value={renderedAt} readOnly />

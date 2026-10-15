@@ -1,7 +1,16 @@
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { localePath, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n";
 
-export default function CTA() {
+interface CTAProps {
+  locale: Locale;
+  dict: Dictionary;
+}
+
+export default function CTA({ locale, dict }: CTAProps) {
+  const t = dict.cta;
+
   return (
     <section id="connect" className="section-invert invert-tone-b relative overflow-hidden py-24 lg:py-36">
       {/* Deep atmospheric layers */}
@@ -15,22 +24,22 @@ export default function CTA() {
       {/* Content */}
       <div className="relative z-10 text-center px-6 max-w-[760px] mx-auto">
         <p className="anim-fade-up font-sans text-[10px] tracking-[0.28em] uppercase text-t-accent mb-6">
-          Ready When You Are
+          {t.eyebrow}
         </p>
 
         <h2 className="anim-fade-up delay-1 font-serif font-medium text-white leading-[1.1] mb-12"
             style={{ fontSize: "clamp(36px, 5vw, 64px)" }}>
-          Let&rsquo;s create something unforgettable.
+          {t.heading}
         </h2>
 
         <div className="anim-fade-up delay-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button variant="gold" size="lg" href="/register">
-            Plan Your Adventure
+          <Button variant="gold" size="lg" href={localePath(locale, "/register")}>
+            {dict.common.planYourAdventure}
             <ArrowRight size={13} />
           </Button>
 
-          <Button variant="outline" size="lg" href="/feedback">
-            Get in touch
+          <Button variant="outline" size="lg" href={localePath(locale, "/feedback")}>
+            {t.getInTouch}
             <MessageCircle size={13} />
           </Button>
         </div>

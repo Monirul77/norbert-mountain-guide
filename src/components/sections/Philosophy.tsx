@@ -1,11 +1,15 @@
 import ValueCard from "@/components/ui/ValueCard";
 import type { Value } from "@/types";
+import type { Dictionary } from "@/i18n";
 
 interface PhilosophyProps {
   values: Value[];
+  dict: Dictionary;
 }
 
-export default function Philosophy({ values }: PhilosophyProps) {
+export default function Philosophy({ values, dict }: PhilosophyProps) {
+  const t = dict.philosophy;
+
   return (
     <section id="approach" className="section-invert invert-tone-a bg-t-dark2 py-14 lg:py-20">
       <div className="max-w-[1400px] mx-auto px-6 lg:px-10">
@@ -13,13 +17,13 @@ export default function Philosophy({ values }: PhilosophyProps) {
           {/* Left heading */}
           <div className="lg:w-[260px] flex-shrink-0 anim-fade-left">
             <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-5">
-              Beyond the Summit
+              {t.eyebrow}
             </p>
             <h2 className="font-serif font-medium text-white leading-[1.1]"
                 style={{ fontSize: "clamp(34px, 3.2vw, 46px)" }}>
-              It&rsquo;s not just
-              <br />about the
-              <br />peak.
+              {t.headingLine1}
+              <br />{t.headingLine2}
+              <br />{t.headingLine3}
             </h2>
           </div>
 

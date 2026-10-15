@@ -4,8 +4,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { localePath, type Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n";
 
 interface PageShellProps {
+  locale: Locale;
+  dict: Dictionary;
   eyebrow: string;
   title: string;
   subtitle: string;
@@ -21,6 +25,8 @@ interface PageShellProps {
  * index, legal). A dark header band keeps the fixed white-text navbar legible.
  */
 export default function PageShell({
+  locale,
+  dict,
   eyebrow,
   title,
   subtitle,
@@ -30,16 +36,16 @@ export default function PageShell({
 }: PageShellProps) {
   return (
     <main>
-      <Navbar />
+      <Navbar locale={locale} dict={dict} />
 
       <header className="section-invert invert-tone-a bg-t-dark pt-[148px] pb-16 lg:pb-20">
         <div className={`${containerClass} mx-auto px-6`}>
           <Link
-            href="/"
+            href={localePath(locale, "/")}
             className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.14em] uppercase text-white/50 hover:text-t-accent transition-colors duration-200 mb-8"
           >
             <ArrowLeft size={13} />
-            Back to home
+            {dict.common.backToHome}
           </Link>
 
           <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-5">
@@ -64,7 +70,7 @@ export default function PageShell({
         </div>
       </div>
 
-      <Footer />
+      <Footer locale={locale} dict={dict} />
     </main>
   );
 }

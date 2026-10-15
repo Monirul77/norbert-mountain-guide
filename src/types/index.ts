@@ -45,6 +45,21 @@ export interface Value {
   description: string;
 }
 
+export interface MapRegion {
+  id: string;
+  label: string;
+  /**
+   * Approximate centre of the region in decimal degrees, used only to place a
+   * marker on the globe. Not survey data and not navigational.
+   */
+  lat: number;
+  lon: number;
+  /** Destination names taken from the site's own expedition data. */
+  destinations: string[];
+  /** `id` in `conditions.ts`, when that site reports conditions for this region. */
+  conditionId?: string;
+}
+
 /**
  * A place the Current Conditions section reports on. Everything here is
  * editorial and fixed — the weather itself is fetched at runtime from
