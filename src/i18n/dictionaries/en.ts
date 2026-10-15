@@ -546,8 +546,6 @@ export const en = {
     inputLabel: "Your question",
     placeholder: "Ask a question…",
     sendLabel: "Send",
-    disclaimer:
-      "Automated assistant. It can be wrong — confirm anything that matters with Norbert.",
     /* Client-side failures only. A message the backend sends in its error
      * envelope is shown as it arrives. */
     errors: {
