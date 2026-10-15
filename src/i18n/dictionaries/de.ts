@@ -191,6 +191,8 @@ export const de: Dictionary = {
   /* ── Mountain conditions ───────────────────────────────────────── */
   conditions: {
     eyebrow: "Bergbedingungen",
+    scrollerLabel: "Weitere Orte",
+    scrollerLabelBack: "Vorherige Orte",
     heading: "Aktuelle Bedingungen",
     liveDataPrefix: "Live-Daten aus dem Wettermodell",
     attribution: "Wetterdaten von Open-Meteo.com",

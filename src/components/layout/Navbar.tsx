@@ -115,41 +115,41 @@ export default function Navbar({ locale, dict }: NavbarProps) {
               </Button>
             </div>
 
-            <button
-              className="nav-ctl text-white/70 hover:text-white transition-colors duration-200 p-1"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label={dict.nav.toggleMenu}
-            >
-              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
-      </div>
+            {/* Menu button + the panel it opens, anchored to it at every width */}
+            <div className="relative">
+              <button
+                className="nav-ctl text-white/70 hover:text-white transition-colors duration-200 p-1"
+                onClick={() => setMobileOpen(!mobileOpen)}
+                aria-label={dict.nav.toggleMenu}
+                aria-expanded={mobileOpen}
+              >
+                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
 
-      {/* Mobile drawer */}
-      <div
-        className={`nav-drawer lg:hidden bg-t-dark/98 backdrop-blur-md border-t border-white/10 overflow-hidden transition-all duration-300 ease-in-out ${
-          mobileOpen ? "max-h-[460px] opacity-100" : "max-h-0 opacity-0"
-        }`}
-      >
-        <div className="px-6 py-7 flex flex-col gap-5">
-          {dict.nav.items.map((item) => (
-            <Link
-              key={item.href}
-              href={localePath(locale, item.href)}
-              className="nav-link text-white/80 hover:text-white font-sans text-[13px] tracking-wide py-0.5 transition-colors"
-              onClick={() => setMobileOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
-          <div className="pt-2 flex items-center gap-4">
-            <Button variant="gold" size="sm" href="#connect">
-              {dict.common.planYourAdventure}
-            </Button>
-            <button onClick={toggleNight} className="nav-ctl text-white/55 hover:text-t-accent transition-colors duration-200 p-1">
-              {nightMode ? <SunIcon /> : <MoonIcon />}
-            </button>
+              <div
+                className={`nav-drawer absolute right-0 top-full mt-3 w-56 origin-top-right rounded-lg bg-t-dark/98 backdrop-blur-md border border-white/10 shadow-xl overflow-hidden transition-all duration-200 ease-out ${
+                  mobileOpen ? "opacity-100 scale-100" : "opacity-0 scale-95 pointer-events-none"
+                }`}
+              >
+                <div className="px-4 py-3 flex flex-col">
+                  {dict.nav.items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={localePath(locale, item.href)}
+                      className="nav-link text-white/80 hover:text-white font-sans text-[13px] tracking-wide py-1.5 transition-colors"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  <div className="mt-2 pt-3 border-t border-white/10">
+                    <Button variant="gold" size="sm" href="#connect">
+                      {dict.common.planYourAdventure}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

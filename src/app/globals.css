@@ -317,7 +317,7 @@ html:not(.night) .site-header.is-scrolled {
 }
 html:not(.night) .nav-drawer {
   background-color: rgba(247, 249, 251, 0.98);
-  border-top-color: rgba(18, 29, 47, 0.1);
+  border-color: rgba(18, 29, 47, 0.1);
 }
 
 /* ── Brand mark ───────────────────────────────────

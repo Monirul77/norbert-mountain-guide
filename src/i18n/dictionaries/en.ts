@@ -193,6 +193,8 @@ export const en = {
   /* ── Mountain conditions ───────────────────────────────────────── */
   conditions: {
     eyebrow: "Mountain Conditions",
+    scrollerLabel: "Next locations",
+    scrollerLabelBack: "Previous locations",
     heading: "Current Conditions",
     liveDataPrefix: "Live weather model data",
     attribution: "Weather data by Open-Meteo.com",

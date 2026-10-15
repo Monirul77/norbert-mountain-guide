@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Wind, AlertTriangle, Clock, Snowflake, ArrowUpRight, RotateCw } from "lucide-react";
 import DestinationMap from "@/components/ui/DestinationMap";
+import CardScroller from "@/components/ui/CardScroller";
 import type { ConditionSite, SiteWeather } from "@/types";
 import { useMountainConditions } from "@/hooks/useMountainConditions";
 import { compassPoint, describeWeatherCode, STALE_AFTER_MS } from "@/lib/weather";
@@ -58,7 +59,7 @@ function formatLocalTime(epochMs: number, utcOffsetSeconds: number): string {
 
 function CardShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="condition-card flex-1 min-w-[260px] bg-white/5 border border-white/10 p-6 lg:p-8 hover:bg-white/8 transition-colors duration-300">
+    <div className="condition-card flex-shrink-0 w-[85%] md:w-[calc(50%_-_0.375rem)] lg:w-[calc(33.333%_-_0.5rem)] bg-white/5 border border-white/10 p-6 lg:p-8 hover:bg-white/8 transition-colors duration-300">
       {children}
     </div>
   );
@@ -321,7 +322,13 @@ export default function MountainConditions({
         </div>
 
         {/* Cards */}
-        <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
+        <CardScroller
+          ariaLabel={t.scrollerLabel}
+          ariaLabelBack={t.scrollerLabelBack}
+          gapClassName="gap-3"
+          stepByCard
+          controlClassName="bg-white/15 text-white hover:bg-t-accent"
+        >
           {sites.map((site) => {
             const reading = weather[site.id];
             if (status === "loading") return <LoadingCard key={site.id} site={site} t={t} />;
@@ -339,7 +346,7 @@ export default function MountainConditions({
               />
             );
           })}
-        </div>
+        </CardScroller>
 
         {/* Where those sites are — a hand-drawn globe, not a live map service. */}
         <div className="mt-3">
