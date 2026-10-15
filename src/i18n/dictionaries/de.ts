@@ -536,8 +536,6 @@ export const de: Dictionary = {
     inputLabel: "Ihre Frage",
     placeholder: "Eine Frage stellen…",
     sendLabel: "Senden",
-    disclaimer:
-      "Automatisierter Assistent. Er kann sich irren — klären Sie Wichtiges bitte mit Norbert.",
     errors: {
       generic: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
       unreachable: "Der Assistent ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung.",

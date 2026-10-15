@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AlertCircle, ArrowUp, MessageCircle, RotateCw, X } from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUp, MessageCircle, RotateCw, X } from "lucide-react";
 import ChatMessage from "./ChatMessage";
+import Logo from "@/components/ui/Logo";
 import { useChat } from "@/hooks/useChat";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
@@ -100,6 +101,13 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
       </button>
 
       {/* ── Panel ────────────────────────────────────────────── */}
+      {/* A set height rather than a max-height: the composer then sits on the
+       * bottom edge from the first message on, instead of the panel growing
+       * under the reader as the conversation does.
+       *
+       * The 13rem subtracted is the 6rem the panel is lifted off the bottom
+       * plus clearance for the 92px navbar, so a short viewport shrinks the
+       * panel rather than letting it slide up behind the header. */}
       <div
         id={panelId}
         ref={panelRef}
@@ -108,15 +116,16 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
         aria-label={t.panelLabel}
         // Kept mounted so the conversation survives closing and reopening.
         hidden={!isOpen}
-        className="chat-panel fixed z-40 flex flex-col bg-t-bg-alt border border-t-border shadow-2xl bottom-24 right-4 left-4 sm:left-auto sm:right-6 sm:w-[380px] max-h-[min(560px,calc(100dvh-8rem))]"
+        className="chat-panel fixed z-40 flex flex-col overflow-hidden bg-t-bg-alt border border-t-border shadow-2xl bottom-24 right-4 left-4 sm:left-auto sm:right-6 sm:w-[420px] h-[min(600px,calc(100dvh-13rem))]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-t-border bg-t-card">
-          <div>
-            <p className="font-sans text-[11px] tracking-[0.14em] uppercase text-t-accent">
+        <div className="flex items-start gap-3 px-4 py-3.5 border-b border-t-border bg-t-card">
+          <Logo alt={dict.common.logoAlt} heightClass="h-9" />
+          <div className="min-w-0 flex-1 pt-0.5">
+            <p className="font-sans text-[11px] tracking-[0.14em] uppercase text-t-accent leading-tight">
               {t.title}
             </p>
-            <p className="font-sans text-[11px] text-t-muted mt-0.5">
+            <p className="font-sans text-[11px] text-t-muted mt-1 leading-snug">
               {t.subtitle}
             </p>
           </div>
@@ -149,13 +158,13 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
         {/* Messages */}
         <div
           ref={listRef}
-          className="scrollbar-hide flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3"
+          className="scrollbar-hide flex-1 overflow-y-auto px-4 py-5 flex flex-col gap-3.5"
           aria-live="polite"
           aria-atomic="false"
         >
           {turns.length === 0 && (
-            <div className="flex flex-col gap-3">
-              <p className="font-sans text-[13.5px] leading-relaxed text-t-muted">
+            <div className="flex flex-col gap-4">
+              <p className="font-sans text-[13.5px] leading-relaxed text-t-muted border-l border-t-accent/40 pl-3.5">
                 {t.intro}
               </p>
               <div className="flex flex-col gap-2">
@@ -164,9 +173,15 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
                     key={opener}
                     type="button"
                     onClick={() => void send(opener)}
-                    className="text-left font-sans text-[12.5px] text-t-text bg-t-card border border-t-border px-3 py-2 hover:border-t-accent transition-colors duration-200 cursor-pointer"
+                    className="group flex items-center justify-between gap-3 text-left font-sans text-[12.5px] text-t-text bg-t-card border border-t-border px-3.5 py-2.5 transition-colors duration-200 hover:border-t-accent hover:text-t-accent cursor-pointer"
                   >
                     {opener}
+                    <ArrowRight
+                      size={13}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className="flex-shrink-0 opacity-0 -translate-x-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0"
+                    />
                   </button>
                 ))}
               </div>
@@ -193,9 +208,10 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
           )}
         </div>
 
-        {/* Composer */}
+        {/* Composer. The field and the send button share one border so they
+         * read as a single control and light up together on focus. */}
         <div className="border-t border-t-border p-3 bg-t-card">
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-1.5 border border-t-border p-1.5 transition-colors duration-200 focus-within:border-t-accent">
             <label htmlFor={`${panelId}-input`} className="sr-only">
               {t.inputLabel}
             </label>
@@ -208,8 +224,7 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
               placeholder={t.placeholder}
-              // Matches controlBase in src/components/forms/Fields.tsx.
-              className="w-full resize-none bg-t-card border border-t-border text-t-text font-sans text-[13.5px] px-3 py-2.5 outline-none transition-colors duration-200 focus:border-t-accent placeholder:text-t-muted/60 max-h-28"
+              className="scrollbar-hide w-full resize-none bg-transparent border-0 text-t-text font-sans text-[13.5px] px-2 py-2 outline-none placeholder:text-t-muted/60 max-h-32"
             />
             <button
               type="button"
@@ -221,9 +236,6 @@ export default function ChatWidget({ locale, dict }: ChatWidgetProps) {
               <ArrowUp size={16} strokeWidth={1.5} />
             </button>
           </div>
-          <p className="font-sans text-[10px] text-t-muted/70 mt-2 leading-relaxed">
-            {t.disclaimer}
-          </p>
         </div>
       </div>
     </>
