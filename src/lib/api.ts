@@ -4,10 +4,7 @@
  * there is no server-side code here — every call runs in the browser.
  */
 
-// Inlined at build time by Next.js. Falls back to the local dev backend so
-// `npm run dev` works with zero configuration; never a production URL.
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://norbert-mountain-guide-backend-88zn.onrender.com";
-// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { API_BASE_URL } from "@/lib/apiBase";
 
 /** Matches the backend's error envelope shape (see backend/src/lib/errors.ts). */
 export type FieldErrors = Record<string, string[]>;

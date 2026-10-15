@@ -9,11 +9,7 @@
  * conversation goes up in a POST body.
  */
 
-// Inlined at build time by Next.js. Kept identical to src/lib/api.ts so both
-// transports always reach the same backend — swap the commented line there
-// and here together.
-// const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "https://norbert-mountain-guide-backend-88zn.onrender.com";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+import { API_BASE_URL } from "@/lib/apiBase";
 
 export interface ChatMessage {
   role: "user" | "assistant";
