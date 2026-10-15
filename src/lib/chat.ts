@@ -27,7 +27,19 @@ export class ChatError extends Error {
   }
 }
 
-const GENERIC_FAILURE = "The assistant could not answer just now. Please try again.";
+/**
+ * The locale's wording for the failures this transport raises itself.
+ *
+ * Mirrors the `postForm` options in src/lib/api.ts: a message carried inside
+ * the backend's error envelope is its own and is shown as it arrives, so only
+ * the failures raised here need translating.
+ */
+export interface ChatErrorMessages {
+  /** The request never reached the backend. */
+  unreachable: string;
+  /** It failed with no usable message of its own. */
+  unanswered: string;
+}
 
 /** One parsed SSE event. */
 interface SseEvent {
@@ -61,6 +73,7 @@ function parseEventBlock(block: string): SseEvent | null {
  */
 export async function* streamChat(
   messages: ChatMessage[],
+  errors: ChatErrorMessages,
   signal?: AbortSignal,
 ): AsyncGenerator<string, void, void> {
   let response: Response;
@@ -73,13 +86,13 @@ export async function* streamChat(
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ChatError("Could not reach the assistant. Please check your connection.");
+    throw new ChatError(errors.unreachable);
   }
 
   if (!response.ok) {
     // Validation and "switched off" come back as the standard JSON envelope,
     // because they happen before the stream starts.
-    let message = GENERIC_FAILURE;
+    let message = errors.unanswered;
     try {
       const body = (await response.json()) as { error?: { message?: string } };
       if (body?.error?.message) message = body.error.message;
@@ -89,7 +102,7 @@ export async function* streamChat(
     throw new ChatError(message);
   }
 
-  if (!response.body) throw new ChatError(GENERIC_FAILURE);
+  if (!response.body) throw new ChatError(errors.unanswered);
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -114,7 +127,7 @@ export async function* streamChat(
         if (typeof text === "string" && text) yield text;
       } else if (parsed.event === "error") {
         const message = parsed.data.message;
-        throw new ChatError(typeof message === "string" ? message : GENERIC_FAILURE);
+        throw new ChatError(typeof message === "string" ? message : errors.unanswered);
       } else if (parsed.event === "done") {
         return;
       }

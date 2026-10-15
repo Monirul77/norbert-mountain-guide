@@ -34,7 +34,7 @@ export default function RootLayout({
           each render their own Navbar/Footer, so this is the only place that
           covers every route in this language tree at once.
         */}
-        <ChatWidget />
+        <ChatWidget locale="en" dict={dict} />
       </body>
     </html>
   );

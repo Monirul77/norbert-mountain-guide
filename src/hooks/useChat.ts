@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatError, streamChat, type ChatMessage } from "@/lib/chat";
+import type { Dictionary } from "@/i18n";
 
 /** Mirrors the backend cap in backend/src/modules/chat/chat.schema.ts. */
 const MAX_MESSAGE_CHARS = 1000;
@@ -17,8 +18,12 @@ export type ChatStatus = "idle" | "streaming" | "error";
  *
  * The reply is appended to the last assistant turn as chunks arrive, so the
  * answer types itself into place rather than appearing all at once.
+ *
+ * `messages` carries the locale's wording for the failures this hook and the
+ * chat transport raise themselves. A message inside an error envelope is the
+ * backend's own and is shown exactly as it arrives.
  */
-export function useChat() {
+export function useChat(messages: Dictionary["chat"]["errors"]) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [error, setError] = useState<string | undefined>();
@@ -53,7 +58,7 @@ export function useChat() {
       setError(undefined);
 
       try {
-        for await (const chunk of streamChat(history, controller.signal)) {
+        for await (const chunk of streamChat(history, messages, controller.signal)) {
           setTurns((prev) =>
             prev.map((t) => (t.id === replyId ? { ...t, content: t.content + chunk } : t)),
           );
@@ -63,9 +68,7 @@ export function useChat() {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
 
         const message =
-          caught instanceof ChatError
-            ? caught.message
-            : "Something went wrong. Please try again.";
+          caught instanceof ChatError ? caught.message : messages.generic;
 
         // Drop the empty placeholder so a failed turn does not leave a blank
         // bubble above the error.
@@ -74,7 +77,7 @@ export function useChat() {
         setStatus("error");
       }
     },
-    [status, turns],
+    [status, turns, messages],
   );
 
   const reset = useCallback(() => {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ChatTurn } from "@/hooks/useChat";
+import { localePath, type Locale } from "@/i18n/config";
 
 /*
  * Renders one turn.
@@ -10,6 +11,12 @@ import type { ChatTurn } from "@/hooks/useChat";
  * this turns those into real navigation. Only paths that actually exist are
  * linked — anything else stays plain text, which means a hallucinated route
  * renders inert rather than as a broken link.
+ *
+ * Those bare paths are always the English spelling, whatever language the
+ * reply is in, so every one is run through `localePath` before it is shown.
+ * The visible text is localised along with the href: a German reader sees
+ * "/de/register" and lands there, rather than reading one path and being
+ * taken to another.
  */
 const SITE_ROUTES = [
   "/expeditions",
@@ -41,7 +48,7 @@ const TOKEN_PATTERN = new RegExp(
 
 const linkClass = "text-t-accent underline underline-offset-2 hover:text-t-accent-h";
 
-function renderInline(text: string, keyPrefix: string) {
+function renderInline(text: string, keyPrefix: string, locale: Locale) {
   return text.split(TOKEN_PATTERN).map((part, i) => {
     const key = `${keyPrefix}-${i}`;
 
@@ -60,9 +67,10 @@ function renderInline(text: string, keyPrefix: string) {
     }
 
     if ((LINKABLE as readonly string[]).includes(part)) {
+      const href = localePath(locale, part);
       return (
-        <Link key={key} href={part} className={linkClass}>
-          {part}
+        <Link key={key} href={href} className={linkClass}>
+          {href}
         </Link>
       );
     }
@@ -72,7 +80,7 @@ function renderInline(text: string, keyPrefix: string) {
 }
 
 /** Renders the plain text and simple "- " bullet lists the assistant writes. */
-function renderBody(content: string) {
+function renderBody(content: string, locale: Locale) {
   const lines = content.split("\n");
   const blocks: React.ReactNode[] = [];
   let bullets: string[] = [];
@@ -84,7 +92,7 @@ function renderBody(content: string) {
     blocks.push(
       <ul key={`ul-${blocks.length}`} className="list-disc pl-4 space-y-1 my-1.5">
         {items.map((item, i) => (
-          <li key={i}>{renderInline(item, `li-${blocks.length}-${i}`)}</li>
+          <li key={i}>{renderInline(item, `li-${blocks.length}-${i}`, locale)}</li>
         ))}
       </ul>,
     );
@@ -103,7 +111,7 @@ function renderBody(content: string) {
     if (trimmed === "") return;
     blocks.push(
       <p key={`p-${i}`} className="my-1 first:mt-0 last:mb-0">
-        {renderInline(trimmed, `p-${i}`)}
+        {renderInline(trimmed, `p-${i}`, locale)}
       </p>,
     );
   });
@@ -113,12 +121,13 @@ function renderBody(content: string) {
 }
 
 interface ChatMessageProps {
+  locale: Locale;
   turn: ChatTurn;
   /** True while this turn is still being written, to show the caret. */
   isStreaming?: boolean;
 }
 
-export default function ChatMessage({ turn, isStreaming }: ChatMessageProps) {
+export default function ChatMessage({ locale, turn, isStreaming }: ChatMessageProps) {
   const isUser = turn.role === "user";
 
   return (
@@ -133,7 +142,7 @@ export default function ChatMessage({ turn, isStreaming }: ChatMessageProps) {
             : "bg-t-card border-t-border text-t-text",
         ].join(" ")}
       >
-        {renderBody(turn.content)}
+        {renderBody(turn.content, locale)}
         {isStreaming && (
           <span
             aria-hidden="true"
