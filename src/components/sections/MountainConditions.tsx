@@ -321,7 +321,7 @@ export default function MountainConditions({
         </div>
 
         {/* Cards */}
-        <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
           {sites.map((site) => {
             const reading = weather[site.id];
             if (status === "loading") return <LoadingCard key={site.id} site={site} t={t} />;

@@ -2,7 +2,7 @@ import type { ConditionSite } from "@/types";
 import type { Locale } from "@/i18n/config";
 
 /*
- * The three areas the Current Conditions section reports on.
+ * The areas the Current Conditions section reports on.
  *
  * No weather values live here. Temperature, wind and snowfall are fetched
  * from Open-Meteo in the browser (src/lib/weather.ts); when that fails the
@@ -68,6 +68,85 @@ const en: ConditionSite[] = [
       url: "https://www.avalanche.report/bulletin",
     },
   },
+  {
+    id: "dachstein",
+    location: "Dachstein",
+    // Hoher Dachstein, the high point of the massif and the centre of the
+    // Styrian glacier and south-face terrain
+    // (de.wikipedia.org/wiki/Hoher_Dachstein, summit 2,995 m).
+    // Open-Meteo resolves this point to 2,822 m.
+    latitude: 47.4753,
+    longitude: 13.6061,
+    terrain: "Dachstein massif, Styria",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Steiermark",
+      region: "Dachstein, Styria",
+      url: "https://www.lawine-steiermark.at/",
+    },
+  },
+  {
+    id: "piz-buin",
+    location: "Piz Buin",
+    // Piz Buin, the landmark of the Silvretta on the Vorarlberg/Grisons
+    // border (de.wikipedia.org/wiki/Piz_Buin, summit 3,312 m).
+    // Open-Meteo resolves this point to 3,149 m.
+    latitude: 46.8442,
+    longitude: 10.1194,
+    terrain: "Silvretta massif, Vorarlberg",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Vorarlberg",
+      region: "Silvretta, Vorarlberg",
+      url: "https://www.vorarlberg.at/lawine",
+    },
+  },
+  {
+    id: "zederhaus",
+    location: "Zederhaus",
+    // The Zederhaus valley in the Lungau, which runs north into the southern
+    // Hohe Tauern (de.wikipedia.org/wiki/Zederhaus, village 1,096 m). The
+    // model cell spans the valley walls, so Open-Meteo resolves this point to
+    // 1,795 m — touring height rather than the valley floor.
+    latitude: 47.1333,
+    longitude: 13.5083,
+    terrain: "Zederhaus valley, Hohe Tauern",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Salzburg",
+      region: "Lungau, Salzburg",
+      url: "https://www.lawine.salzburg.at/",
+    },
+  },
+  {
+    id: "romsdalen",
+    location: "Åndalsnes",
+    // The Vengetindan massif above Romsdalen, rather than Åndalsnes itself:
+    // the town sits at the head of the fjord and every grid cell over it
+    // resolves to about 10 m (de.wikipedia.org/wiki/Vengetindan, 1,852 m).
+    // Open-Meteo resolves this point to 1,405 m.
+    latitude: 62.4833,
+    longitude: 7.8,
+    terrain: "Romsdalen, Møre og Romsdal",
+    avalancheForecast: {
+      service: "Varsom (NVE)",
+      region: "Romsdal",
+      url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
+    },
+  },
+  {
+    id: "tromso",
+    location: "Tromsø",
+    // Tromsdalstinden, the peak above the city and the area's best-known ski
+    // tour (no.wikipedia.org/wiki/Tromsdalstinden, summit 1,238 m). Tromsø is
+    // an archipelago and most cells around it are sea, so this is the highest
+    // land the model offers nearby: Open-Meteo resolves it to 706 m.
+    latitude: 69.6333,
+    longitude: 19.1333,
+    terrain: "Tromsdalstinden, Troms",
+    avalancheForecast: {
+      service: "Varsom (NVE)",
+      region: "Tromsø",
+      url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
+    },
+  },
 ];
 
 const de: ConditionSite[] = [
@@ -105,6 +184,66 @@ const de: ConditionSite[] = [
       service: "Lawinenwarndienst Tirol",
       region: "Arlberg, Tirol",
       url: "https://www.avalanche.report/bulletin",
+    },
+  },
+  {
+    id: "dachstein",
+    location: "Dachstein",
+    latitude: 47.4753,
+    longitude: 13.6061,
+    terrain: "Dachstein-Massiv, Steiermark",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Steiermark",
+      region: "Dachstein, Steiermark",
+      url: "https://www.lawine-steiermark.at/",
+    },
+  },
+  {
+    id: "piz-buin",
+    location: "Piz Buin",
+    latitude: 46.8442,
+    longitude: 10.1194,
+    terrain: "Silvretta-Massiv, Vorarlberg",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Vorarlberg",
+      region: "Silvretta, Vorarlberg",
+      url: "https://www.vorarlberg.at/lawine",
+    },
+  },
+  {
+    id: "zederhaus",
+    location: "Zederhaus",
+    latitude: 47.1333,
+    longitude: 13.5083,
+    terrain: "Zederhaustal, Hohe Tauern",
+    avalancheForecast: {
+      service: "Lawinenwarndienst Salzburg",
+      region: "Lungau, Salzburg",
+      url: "https://www.lawine.salzburg.at/",
+    },
+  },
+  {
+    id: "romsdalen",
+    location: "Åndalsnes",
+    latitude: 62.4833,
+    longitude: 7.8,
+    terrain: "Romsdalen, Møre og Romsdal",
+    avalancheForecast: {
+      service: "Varsom (NVE)",
+      region: "Romsdal",
+      url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
+    },
+  },
+  {
+    id: "tromso",
+    location: "Tromsø",
+    latitude: 69.6333,
+    longitude: 19.1333,
+    terrain: "Tromsdalstinden, Troms",
+    avalancheForecast: {
+      service: "Varsom (NVE)",
+      region: "Tromsø",
+      url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
     },
   },
 ];

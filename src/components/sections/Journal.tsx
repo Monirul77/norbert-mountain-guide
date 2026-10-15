@@ -45,7 +45,11 @@ export default function Journal({ posts, locale, dict }: JournalProps) {
           </div>
 
           {/* Cards */}
-          <CardScroller ariaLabel={t.scrollerLabel} gapClassName="gap-4">
+          <CardScroller
+            ariaLabel={t.scrollerLabel}
+            ariaLabelBack={t.scrollerLabelBack}
+            gapClassName="gap-4"
+          >
             {posts.map((post) => (
               <JournalCard key={post.id} post={post} dict={dict} />
             ))}

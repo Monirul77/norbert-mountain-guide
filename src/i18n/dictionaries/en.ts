@@ -108,6 +108,7 @@ export const en = {
       "Every expedition is crafted with intention. From iconic peaks to hidden gems, each adventure is about more than reaching the summit.",
     exploreAll: "Explore All Expeditions",
     scrollerLabel: "Next expeditions",
+    scrollerLabelBack: "Previous expeditions",
   },
 
   /** Rendered on an expedition card. */
@@ -184,6 +185,7 @@ export const en = {
       "Reflections, lessons and moments that stay with me — and may inspire your own path.",
     readJournal: "Read Journal",
     scrollerLabel: "Next posts",
+    scrollerLabelBack: "Previous posts",
     /** `{minutes}` is replaced with the estimated reading time. */
     readTime: "{minutes} min read",
   },

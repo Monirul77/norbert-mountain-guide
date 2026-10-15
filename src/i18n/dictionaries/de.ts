@@ -111,6 +111,7 @@ export const de: Dictionary = {
       "Jede Expedition entsteht mit Absicht. Von ikonischen Gipfeln bis zu verborgenen Zielen geht es bei jedem Abenteuer um mehr als den Gipfel.",
     exploreAll: "Alle Expeditionen entdecken",
     scrollerLabel: "Weitere Expeditionen",
+    scrollerLabelBack: "Vorherige Expeditionen",
   },
 
   expeditionCard: {
@@ -183,6 +184,7 @@ export const de: Dictionary = {
       "Gedanken, Lektionen und Momente, die mir bleiben — und die vielleicht Ihren eigenen Weg inspirieren.",
     readJournal: "Journal lesen",
     scrollerLabel: "Weitere Beiträge",
+    scrollerLabelBack: "Vorherige Beiträge",
     readTime: "{minutes} Min. Lesezeit",
   },
 

@@ -45,7 +45,11 @@ export default function Expeditions({ expeditions, locale, dict }: ExpeditionsPr
           </div>
 
           {/* Cards */}
-          <CardScroller ariaLabel={t.scrollerLabel} gapClassName="gap-4">
+          <CardScroller
+            ariaLabel={t.scrollerLabel}
+            ariaLabelBack={t.scrollerLabelBack}
+            gapClassName="gap-4"
+          >
             {expeditions.map((expedition) => (
               <ExpeditionCard key={expedition.id} expedition={expedition} dict={dict} />
             ))}
