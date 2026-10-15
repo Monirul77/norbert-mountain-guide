@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../globals.css";
 import { fontVariables } from "../fonts";
 import { getDictionary } from "@/i18n";
+import ChatWidget from "@/components/chat/ChatWidget";
 
 /*
  * Root layout for the English pages.
@@ -26,7 +27,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={fontVariables}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        {/*
+          Mounted here rather than per page: the page components and PageShell
+          each render their own Navbar/Footer, so this is the only place that
+          covers every route in this language tree at once.
+        */}
+        <ChatWidget locale="en" dict={dict} />
+      </body>
     </html>
   );
 }

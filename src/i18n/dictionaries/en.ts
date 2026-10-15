@@ -523,4 +523,37 @@ export const en = {
       submit: "Submit Assessment",
     },
   },
+
+  /* ── Chat assistant ────────────────────────────────────────────── */
+  chat: {
+    /** Launcher button — it toggles between these two labels. */
+    openLabel: "Ask about the expeditions",
+    closeLabel: "Close the assistant",
+    panelLabel: "Site assistant",
+    title: "Ask the guide",
+    subtitle: "Answers from this site's own content",
+    resetLabel: "Start a new conversation",
+    intro:
+      "Ask about the expeditions, the gear, or how to prepare. For dates, pricing and anything personal, Norbert answers directly through the enquiry form.",
+    /* Shown as one-tap buttons on an empty conversation. These are also what
+     * sets the assistant's reply language: it answers in the language it is
+     * asked in, so a German opener comes back in German. */
+    openers: [
+      "Which expedition suits me?",
+      "What gear do I need?",
+      "How should I prepare?",
+    ],
+    inputLabel: "Your question",
+    placeholder: "Ask a question…",
+    sendLabel: "Send",
+    disclaimer:
+      "Automated assistant. It can be wrong — confirm anything that matters with Norbert.",
+    /* Client-side failures only. A message the backend sends in its error
+     * envelope is shown as it arrives. */
+    errors: {
+      generic: "Something went wrong. Please try again.",
+      unreachable: "Could not reach the assistant. Please check your connection.",
+      unanswered: "The assistant could not answer just now. Please try again.",
+    },
+  },
 };

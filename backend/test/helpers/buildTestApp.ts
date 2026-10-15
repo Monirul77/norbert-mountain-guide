@@ -3,7 +3,13 @@ import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../src/app.js";
 import { parseEnv } from "../../src/config/env.js";
 import { openDatabase, type DatabaseHandle } from "../../src/db/client.js";
+import type { LlmClient } from "../../src/modules/chat/llm.js";
 import { createFakeEmailTransport, type FakeEmailTransport } from "./fakeEmailTransport.js";
+
+export interface TestAppOptions {
+  /** Stub model client for chat route tests, so no test ever calls a provider. */
+  llm?: LlmClient;
+}
 
 export interface TestApp {
   app: FastifyInstance;
@@ -25,7 +31,10 @@ export interface TestApp {
  */
 export const TEST_MEDICAL_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
 
-export async function buildTestApp(envOverrides: Record<string, string> = {}): Promise<TestApp> {
+export async function buildTestApp(
+  envOverrides: Record<string, string> = {},
+  options: TestAppOptions = {},
+): Promise<TestApp> {
   const env = parseEnv({
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
@@ -39,7 +48,13 @@ export async function buildTestApp(envOverrides: Record<string, string> = {}): P
 
   const database = openDatabase(":memory:");
   const email = createFakeEmailTransport();
-  const app = await buildApp({ env, database, migrate: true, emailTransport: email });
+  const app = await buildApp({
+    env,
+    database,
+    migrate: true,
+    emailTransport: email,
+    ...(options.llm ? { llm: options.llm } : {}),
+  });
   await app.ready();
 
   return {

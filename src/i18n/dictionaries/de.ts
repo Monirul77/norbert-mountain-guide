@@ -515,4 +515,31 @@ export const de: Dictionary = {
       submit: "Einschätzung absenden",
     },
   },
+
+  /* ── Chat-Assistent ────────────────────────────────────────────── */
+  chat: {
+    openLabel: "Fragen zu den Expeditionen stellen",
+    closeLabel: "Assistenten schließen",
+    panelLabel: "Website-Assistent",
+    title: "Den Bergführer fragen",
+    subtitle: "Antworten aus den Inhalten dieser Website",
+    resetLabel: "Neues Gespräch beginnen",
+    intro:
+      "Fragen Sie nach den Expeditionen, der Ausrüstung oder der Vorbereitung. Termine, Preise und alles Persönliche beantwortet Norbert direkt über das Anfrageformular.",
+    openers: [
+      "Welche Expedition passt zu mir?",
+      "Welche Ausrüstung brauche ich?",
+      "Wie bereite ich mich vor?",
+    ],
+    inputLabel: "Ihre Frage",
+    placeholder: "Eine Frage stellen…",
+    sendLabel: "Senden",
+    disclaimer:
+      "Automatisierter Assistent. Er kann sich irren — klären Sie Wichtiges bitte mit Norbert.",
+    errors: {
+      generic: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      unreachable: "Der Assistent ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung.",
+      unanswered: "Der Assistent konnte gerade nicht antworten. Bitte versuchen Sie es erneut.",
+    },
+  },
 };

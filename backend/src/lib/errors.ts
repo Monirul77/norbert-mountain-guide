@@ -14,7 +14,12 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "PAYLOAD_TOO_LARGE"
   | "RATE_LIMITED"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  // Chat: the feature is deliberately switched off (CHAT_ENABLED=false), or
+  // the upstream model provider failed. Both are transient from the caller's
+  // point of view and the widget renders them as a retryable notice.
+  | "SERVICE_UNAVAILABLE"
+  | "UPSTREAM_ERROR";
 
 export type FieldErrors = Record<string, string[]>;
 
@@ -51,8 +56,19 @@ export class AppError extends Error {
   readonly code: ErrorCode;
   readonly fieldErrors?: FieldErrors;
 
-  constructor(statusCode: number, code: ErrorCode, message: string, fieldErrors?: FieldErrors) {
-    super(message);
+  constructor(
+    statusCode: number,
+    code: ErrorCode,
+    message: string,
+    fieldErrors?: FieldErrors,
+    /**
+     * The underlying failure, for the logs only. `message` above is what the
+     * visitor sees; `cause` is where an upstream provider's raw error goes so
+     * it is diagnosable without ever being returned in the response.
+     */
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
     this.name = "AppError";
     this.statusCode = statusCode;
     this.code = code;

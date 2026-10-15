@@ -113,6 +113,26 @@ const envSchema = z.object({
   // Phase 6's retention job may anonymize the row. This is a product/legal
   // decision, not an engineering one — see the README's compliance notes.
   WAIVER_RETENTION_YEARS: z.coerce.number().int().positive().default(7),
+
+  // Chat assistant. Off by default so a deployment that has not configured a
+  // provider stays inert — the route is still registered, but answers 503
+  // rather than failing per request with an upstream auth error.
+  CHAT_ENABLED: booleanish.default(false),
+  // No default: a key must be supplied deliberately. Validated below whenever
+  // chat is enabled, so a missing key fails at boot rather than on a visitor's
+  // first question.
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
+  // Any slug from https://openrouter.ai/api/v1/models. The default is a small,
+  // fast model — the knowledge base is ~3.3k tokens and the task is grounded
+  // lookup, not reasoning, so a larger model buys little here.
+  OPENROUTER_MODEL: z.string().min(1).default("anthropic/claude-haiku-5.5"),
+  // Optional attribution headers OpenRouter shows on its dashboard.
+  CHAT_SITE_URL: z.string().min(1).optional(),
+  CHAT_SITE_NAME: z.string().min(1).default("Norbert Mountain Guide"),
+  // Hard ceiling on every completion. The assistant is instructed to answer in
+  // 2-4 sentences; this is the backstop that caps the bill if it ignores that.
+  CHAT_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().max(4096).default(800),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -154,6 +174,11 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (!env.MEDICAL_ENCRYPTION_KEY) {
       problems.push(
         "  - MEDICAL_ENCRYPTION_KEY: required in production — the waiver route cannot encrypt medical data without it",
+      );
+    }
+    if (env.CHAT_ENABLED && !env.OPENROUTER_API_KEY) {
+      problems.push(
+        "  - OPENROUTER_API_KEY: required when CHAT_ENABLED is true — the chat route cannot reach a model without it",
       );
     }
     if (problems.length > 0) {
