@@ -11,6 +11,12 @@ import type { z } from "zod";
 export type ErrorCode =
   | "VALIDATION_ERROR"
   | "BAD_REQUEST"
+  // Admin portal. UNAUTHORIZED means "no usable session" (and is also what a
+  // wrong password returns, deliberately flat and identical for an unknown
+  // username); FORBIDDEN means the session was fine but the request failed a
+  // cross-site check.
+  | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "PAYLOAD_TOO_LARGE"
   | "RATE_LIMITED"

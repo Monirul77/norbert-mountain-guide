@@ -6,6 +6,8 @@
     "dev": "next dev",
     "dev:webpack": "next dev --no-turbopack",
     "build": "next build --webpack",
+    "build:admin": "npm run build && node scripts/copy-admin.mjs",
+    "check:public-export": "node scripts/check-public-export.mjs",
     "build:turbopack": "next build",
     "start": "next start",
     "lint": "eslint"

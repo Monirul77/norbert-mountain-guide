@@ -178,6 +178,61 @@ export const auditLog = sqliteTable(
   (t) => [index("audit_log_at_idx").on(t.at), index("audit_log_record_idx").on(t.recordId)],
 );
 
+/**
+ * Logged-in admin sessions.
+ *
+ * Unlike `waivers` and `audit_log` this is ordinary mutable state, not a
+ * record: rows are updated (`lastSeenAt`), revoked and pruned. The append-only
+ * triggers in migration 0001 are per-table and do not apply here.
+ *
+ * The cookie carries a random token; only its SHA-256 is stored, so a dump of
+ * this table yields nothing an attacker can present as a session.
+ */
+export const adminSessions = sqliteTable(
+  "admin_sessions",
+  {
+    id: text().primaryKey(),
+    /** SHA-256 (hex) of the token in the cookie. Never the token itself. */
+    tokenSha256: text().notNull().unique(),
+    /**
+     * Ties the session to the password that created it — see
+     * `passwordFingerprint()` in src/lib/adminPassword.ts. Rotating
+     * ADMIN_PASSWORD_HASH changes this value and so revokes every existing
+     * session at once, with nothing to remember to run.
+     */
+    passwordFingerprint: text().notNull(),
+    createdAt: timestampNow(),
+    /** Absolute cap. Never extended — idle refresh only moves `lastSeenAt`. */
+    expiresAt: text().notNull(),
+    lastSeenAt: timestampNow(),
+    revokedAt: text(),
+    ip: text(),
+    userAgent: text(),
+  },
+  (t) => [
+    index("admin_sessions_token_idx").on(t.tokenSha256),
+    index("admin_sessions_expires_idx").on(t.expiresAt),
+  ],
+);
+
+/**
+ * Failed admin logins, kept so the throttle survives a restart — the in-memory
+ * rate limiter does not.
+ *
+ * Deliberately NOT `audit_log`: that table forbids DELETE, so recording one row
+ * per failed attempt there would let anyone inflate the database permanently.
+ * These rows are prunable, and only a lockout *event* reaches the audit trail.
+ */
+export const adminLoginAttempts = sqliteTable(
+  "admin_login_attempts",
+  {
+    id: text().primaryKey(),
+    at: timestampNow(),
+    ip: text().notNull(),
+  },
+  (t) => [index("admin_login_attempts_ip_at_idx").on(t.ip, t.at)],
+);
+
 export type Registration = typeof registrations.$inferSelect;
 export type NewRegistration = typeof registrations.$inferInsert;
 export type FeedbackSubmission = typeof feedbackSubmissions.$inferSelect;
@@ -188,3 +243,7 @@ export type Waiver = typeof waivers.$inferSelect;
 export type NewWaiver = typeof waivers.$inferInsert;
 export type AuditLogEntry = typeof auditLog.$inferSelect;
 export type NewAuditLogEntry = typeof auditLog.$inferInsert;
+export type AdminSession = typeof adminSessions.$inferSelect;
+export type NewAdminSession = typeof adminSessions.$inferInsert;
+export type AdminLoginAttempt = typeof adminLoginAttempts.$inferSelect;
+export type NewAdminLoginAttempt = typeof adminLoginAttempts.$inferInsert;

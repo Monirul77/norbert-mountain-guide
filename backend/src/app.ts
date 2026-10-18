@@ -14,6 +14,10 @@ import { checkDatabase, openDatabase, type Database_, type DatabaseHandle } from
 import { runMigrations } from "./db/migrate.js";
 import { createEmailTransport, type EmailTransport } from "./lib/email/index.js";
 import { AppError, buildErrorEnvelope, type ErrorCode } from "./lib/errors.js";
+import { registerAdminReadRoutes } from "./modules/admin/admin.read.routes.js";
+import { registerAdminRoutes, type AdminRoutesOptions } from "./modules/admin/admin.routes.js";
+import { registerAdminStatic } from "./modules/admin/admin.static.js";
+import { registerAdminWriteRoutes } from "./modules/admin/admin.write.routes.js";
 import { registerChatRoutes } from "./modules/chat/chat.routes.js";
 import type { LlmClient } from "./modules/chat/llm.js";
 import { registerFeedbackRoutes } from "./modules/feedback/feedback.routes.js";
@@ -61,12 +65,31 @@ export interface BuildAppOptions {
    * same ownership rule `database` and `emailTransport` follow above.
    */
   llm?: LlmClient;
+  /**
+   * Extra routes to mount inside the admin portal's gated scope, alongside
+   * the real read endpoints. Tests pass probe routes here to prove the
+   * `requireAdmin` gate covers whatever is registered through it. Ignored
+   * entirely when ADMIN_ENABLED is false.
+   */
+  adminProtectedRoutes?: AdminRoutesOptions["protectedRoutes"];
+  /**
+   * Where the built admin SPA lives, overriding ADMIN_STATIC_DIR. Tests point
+   * this at a fixture directory; nothing else should set it.
+   */
+  adminStaticDir?: string;
 }
 
 /**
  * Field names that must never reach the logs. `medical` is the waiver's
- * special-category health data (Phase 5) — redacting it here means it is
- * impossible to leak it by accident once that route lands.
+ * special-category health data — redacting it here means it is impossible to
+ * leak it by accident. The credential paths are the admin portal's: a login
+ * body carries a plaintext password, and a session token is a bearer
+ * credential for as long as the session lives, so neither may ever be
+ * reconstructable from a log line.
+ *
+ * This is the first of two layers. The second is `redactSensitiveFields()` in
+ * src/lib/logging.ts, which a handler applies to a body it logs deliberately;
+ * the two lists are kept in step on purpose.
  */
 const REDACTED_PATHS = [
   "req.headers.authorization",
@@ -74,7 +97,27 @@ const REDACTED_PATHS = [
   "req.body.medical",
   "body.medical",
   "*.medical",
+  "*.password",
+  "*.token",
+  "*.sessionToken",
 ];
+
+/**
+ * What an inbound `x-request-id` may contain before it is adopted as the
+ * request id. The value is echoed into every log line for the request and
+ * into the error envelope, so an unvalidated one is a log-injection and
+ * response-reflection vector; anything that does not match gets a fresh UUID
+ * instead. Deliberately narrow: ids worth correlating are already
+ * UUID/ULID-shaped.
+ */
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
+/**
+ * How much of a request URL the 404 envelope will echo back. The URL is
+ * attacker-controlled and ends up in both the response body and the logs;
+ * reflecting a 4KB path verbatim helps nobody debug anything.
+ */
+const NOT_FOUND_URL_MAX = 120;
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const env = options.env ?? getEnv();
@@ -84,7 +127,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     trustProxy: env.TRUST_PROXY,
     genReqId: (req) => {
       const incoming = req.headers["x-request-id"];
-      return typeof incoming === "string" && incoming.length > 0
+      return typeof incoming === "string" && REQUEST_ID_PATTERN.test(incoming)
         ? incoming
         : crypto.randomUUID();
     },
@@ -192,15 +235,15 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   app.setNotFoundHandler((request, reply) => {
+    // Truncated before it is reflected: see NOT_FOUND_URL_MAX.
+    const url =
+      request.url.length > NOT_FOUND_URL_MAX
+        ? `${request.url.slice(0, NOT_FOUND_URL_MAX)}…`
+        : request.url;
+
     reply
       .status(404)
-      .send(
-        buildErrorEnvelope(
-          request.id,
-          "NOT_FOUND",
-          `Route ${request.method} ${request.url} not found.`,
-        ),
-      );
+      .send(buildErrorEnvelope(request.id, "NOT_FOUND", `Route ${request.method} ${url} not found.`));
   });
 
   registerRegistrationRoutes(app);
@@ -208,6 +251,36 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerSkillAssessmentRoutes(app);
   registerWaiverRoutes(app);
   registerChatRoutes(app, { llm: options.llm });
+
+  /*
+   * The admin portal, registered only when switched on. While ADMIN_ENABLED
+   * is false nothing admin-related exists: no cookie parsing, no login route,
+   * and every /api/v1/admin/* path falls through to the normal 404 — so a
+   * deployment that has not configured a password cannot accidentally serve
+   * a login form.
+   */
+  if (env.ADMIN_ENABLED) {
+    await registerAdminRoutes(app, {
+      protectedRoutes: (scope) => {
+        registerAdminReadRoutes(scope);
+        registerAdminWriteRoutes(scope);
+        // Additive, never a replacement: a test's probe routes join the real
+        // ones inside the same gated scope, so a route-table walk still sees
+        // everything the portal actually serves.
+        options.adminProtectedRoutes?.(scope);
+      },
+    });
+
+    /*
+     * The SPA itself, at /admin and /_next. Separate from the API scope
+     * above because it is a different kind of thing on a different prefix:
+     * it answers with HTML and JavaScript, carries a CSP, and is exempt
+     * from the rate limit the API relies on.
+     */
+    await registerAdminStatic(app, {
+      ...(options.adminStaticDir ? { root: options.adminStaticDir } : {}),
+    });
+  }
 
   app.get("/healthz", async () => ({ ok: true, status: "healthy" }));
 

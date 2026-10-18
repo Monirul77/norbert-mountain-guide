@@ -36,3 +36,13 @@ export function summarizeEmailFailures(outcomes: EmailOutcome[]): string | null 
 export function successEnvelope(id: string, submittedAt: string, message: string) {
   return { ok: true as const, data: { id, submittedAt, message } };
 }
+
+/**
+ * The generic `{ ok: true, data }` envelope, for responses that are not a
+ * form submission. `successEnvelope` above is the form-specific shape the
+ * four public POST routes return and the frontend's `postForm` parses; this
+ * one carries whatever the admin read endpoints have to say.
+ */
+export function okEnvelope<T>(data: T): { ok: true; data: T } {
+  return { ok: true as const, data };
+}

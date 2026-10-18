@@ -16,10 +16,17 @@
 
 /**
  * Field names that must never appear in a log line, matched case-insensitively
- * against the wire field name. Currently just the waiver's free-text medical
- * notes, but written as a list so a future sensitive field has somewhere to go.
+ * against the wire field name.
+ *
+ * `medical` is the waiver's free-text health notes. The three credential names
+ * are the admin portal's: `password` is the plaintext a login body carries,
+ * and `token` / `sessionToken` are bearer credentials that stay valid for the
+ * life of the session — a log line containing one is as good as the cookie.
+ *
+ * Kept in step with `REDACTED_PATHS` in src/app.ts, which covers the same
+ * names at the Pino level. Neither list is meant to be the only one working.
  */
-const SENSITIVE_FIELD_NAMES = new Set(["medical"]);
+const SENSITIVE_FIELD_NAMES = new Set(["medical", "password", "token", "sessiontoken"]);
 
 const REDACTED_PLACEHOLDER = "[redacted]";
 

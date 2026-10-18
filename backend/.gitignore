@@ -25,3 +25,8 @@ npm-debug.log*
 
 # misc
 .DS_Store
+
+# The admin interface, copied in from the Next export by
+# `npm run build:admin` at the repository root. A build artefact, so it
+# is produced by the deploy rather than committed.
+/public

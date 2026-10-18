@@ -2,6 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "export",
+  /*
+   * Pinned, not left to the default.
+   *
+   * With `output: "export"` this decides the shape of the emitted tree: false
+   * writes `admin/waivers.html`, true writes `admin/waivers/index.html`. The
+   * Fastify backend serves the admin pages by mapping `/admin/waivers` to
+   * `<route>.html` (see backend/src/modules/admin/admin.static.ts), so
+   * flipping this silently 404s every admin route.
+   */
+  trailingSlash: false,
   turbopack: {
     /*
      * Pin the project root.

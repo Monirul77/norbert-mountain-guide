@@ -2,6 +2,18 @@
 #
 # Multi-stage production image for the Norbert Mountain Guide backend.
 #
+# NOT the deployment path. The live service runs on Render's native Node
+# runtime from a source checkout — /readyz reports the database under
+# /opt/render/project/src/backend/, which a container built from this file
+# could not produce (its WORKDIR is /app). This image is for local and
+# alternative hosting only, and nothing here is exercised by a deploy.
+#
+# One consequence worth stating, since it is invisible from inside this file:
+# the admin portal's static bundle is written to backend/public/ by
+# `npm run build:admin`, which runs from the REPOSITORY root. This build
+# context is backend/, so it cannot reach it. Serving the portal from this
+# image would need the context moved up a level first.
+#
 # Base is Debian-slim (glibc), not Alpine (musl): better-sqlite3 is a native
 # addon, and building/installing it against musl is an extra source of
 # surprises (prebuilt binaries targeting glibc, different libc behavior)

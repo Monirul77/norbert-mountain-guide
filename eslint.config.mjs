@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The admin interface, copied in from the export by `npm run build:admin`.
+    // A build artefact made of minified vendor code, so linting it produces
+    // thousands of findings about code nobody here wrote.
+    "backend/public/**",
   ]),
 ]);
 

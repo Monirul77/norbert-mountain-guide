@@ -68,6 +68,58 @@ Output goes to `out/` — plain static files, deployable to any static host
 (the backend's CORS allowlist must include wherever that ends up, via
 `CORS_ALLOWED_ORIGINS`).
 
+## The admin portal
+
+The portal lives in this app, under `src/app/(admin)/admin/`, but it is
+**not** deployed with the rest of it. It is served by the Fastify backend,
+and that is the point: the pages and the API then share an origin, so the
+session cookie is first-party and can be `SameSite=Strict`. Served from the
+public static host it would be a login form on an origin with no cookie, no
+Content-Security-Policy and no `X-Robots-Tag`.
+
+```bash
+npm run build:admin          # next build, then copy out/admin* into backend/public/
+npm run check:public-export  # refuses a directory that still carries out/admin*
+```
+
+Working on it locally means going through the backend, not `next dev`: the
+API paths are relative, so on `localhost:3000` they would resolve against the
+frontend dev server and 404. Run `npm run build:admin`, then the backend with
+`ADMIN_ENABLED=true` and `ADMIN_ORIGIN` set to the backend's own origin
+(`http://localhost:4000`), and open `/admin` there.
+
+`scripts/copy-admin.mjs` takes `out/admin.html`, `out/admin.txt`, the whole
+`out/admin/` directory, `out/_next/` and `out/404.html`. Copying only the
+`.html` files is the easy mistake: hard loads keep working while client-side
+navigation quietly breaks, because each route's `__next.*` payload files live
+in the directory beside it.
+
+**Before uploading `out/` to the public host, run
+`npm run check:public-export`** (Risk 11 in the implementation plan). It
+exits non-zero while any `admin*` entry is still there. Nothing in the portal
+is secret — the API is gated server-side and the UI is a thin client that
+cannot grant itself access — but a second copy at an unintended address is
+worth not having.
+
+Three constraints shape the portal's code, all of them downstream of
+`output: "export"`:
+
+- **Records are addressed by query string** (`/admin/waivers?id=…`), never by
+  a `[id]` segment. A dynamic segment would need `generateStaticParams`, i.e.
+  a build-time list of every record that will ever exist.
+- **Every list page wraps its view in `<Suspense>`.** They call
+  `useSearchParams`, and a prerendered page that does so without a boundary
+  fails the production build outright.
+- **`src/lib/admin/adminApi.ts` deliberately does not import `API_BASE_URL`.**
+  Its paths are relative, which is what keeps the calls same-origin and out of
+  CORS.
+
+One rule is not a Next.js constraint and matters more than any of them: the
+UI must never fetch a waiver's detail on hover or in anticipation. That
+endpoint writes an audit row, and `audit_log` forbids both DELETE and UPDATE,
+so a prefetch would write permanent rows at pointer speed. See the backend
+README's "Auditing, and why lists write nothing".
+
 ## Linting and type checking
 
 ```bash

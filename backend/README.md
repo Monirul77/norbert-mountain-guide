@@ -565,6 +565,263 @@ end-to-end. That one test is the only part of the suite that needs an actual
 running Mailpit: it probes `localhost:1025` first and skips itself cleanly
 when nothing answers, so the rest of the suite is unaffected either way.
 
+## Admin portal — `/api/v1/admin/*`
+
+Off unless `ADMIN_ENABLED` is true; while it is false none of this is
+registered and every path below is an ordinary 404.
+
+### Shape
+
+Two sibling scopes under one prefix, so authorization is structural rather
+than per-route:
+
+```
+/api/v1/admin                       cookies, its own error handler, no CORS
+  |- auth/login, auth/logout, auth/session       reachable without a session
+  \- everything else                             behind requireAdmin
+```
+
+`src/modules/admin/admin.routes.ts` registers both. It is deliberately **not**
+wrapped in `fastify-plugin`: that would flatten the encapsulation and push the
+`requireAdmin` hook onto the whole application, 401-ing the public forms.
+`test/routes/admin/authorization.test.ts` reads the real route table back out
+of Fastify and injects every admin path without a cookie, so a route added in
+the wrong place fails the suite rather than shipping unprotected.
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/auth/login` | `{ username, password }` → `204` + session cookie |
+| `POST` | `/auth/logout` | Revokes server-side and clears the cookie |
+| `GET` | `/auth/session` | `{ username, expiresAt }` or `401` |
+| `GET` | `/stats` | Counts, last-7-day counts, what needs attention, recent activity |
+| `GET` | `/registrations`, `/feedback`, `/skill-assessments`, `/waivers` | Paginated lists |
+| `GET` | `/registrations/:id`, `/feedback/:id`, `/skill-assessments/:id` | One record |
+| `GET` | `/waivers/:id` | Metadata only — **audited** |
+| `GET` | `/waivers/:id/pdf` | The signed PDF — **audited** |
+| `GET` | `/audit` | The audit log itself, paginated |
+| `PATCH` | `/feedback/:id/published` | `{ published: boolean }` — the only write — **audited** |
+
+### The one write
+
+```
+PATCH /api/v1/admin/feedback/:id/published    { published: boolean }
+```
+
+It fills in `feedback_submissions.published`, a column the schema has carried
+from the start with nothing that writes it. The body is strict, so
+`{ publish: true }` is refused rather than read as a default.
+
+Two rules live here rather than in the UI, because this is the only place they
+cannot be skipped:
+
+- **Publishing requires `testimonial_consent`**, and is refused with `422`
+  without it. **Unpublishing is always allowed**, consent or not — requiring
+  consent to take something down would trap a row that somehow went live
+  without it in a published state.
+- **A redundant request changes nothing and writes no audit row.** It answers
+  `200` with `changed: false`. Since `audit_log` forbids `DELETE`, a row per
+  request would make a held-down toggle a permanent growth vector.
+
+A real change writes one `publish_testimonial` or `unpublish_testimonial` row
+naming the session it happened under. There is **no** waiver edit or delete,
+here or anywhere: the append-only triggers would abort both, and an endpoint
+that exists only to return a database error suggests the operation is merely
+restricted rather than impossible.
+
+### List queries
+
+Every list accepts `page`, `pageSize` (1–100, a hard cap), `q`, `sort`, `dir`,
+`from` and `to` (both `YYYY-MM-DD`, both bounds inclusive for the whole day).
+`/registrations` adds `consent`; `/feedback` adds `rating`,
+`testimonialConsent` and `published`; `/waivers` adds `medicalPresent`;
+`/audit` adds `action`.
+
+`sort` is the only query value that names a column, and it never reaches SQL
+as text: it selects a Drizzle column from a per-table allowlist, or the
+request is refused with the allowed names. Everything else goes through
+Drizzle's parameterised operators, and `q` carries an explicit `ESCAPE` clause
+so a search for `100%` means those characters.
+
+### What never comes back
+
+Two layers, in `src/modules/admin/admin.serializers.ts`:
+
+1. **Projection.** Every query names its columns, so `pdf_bytes` and the
+   encrypted `medical_*` columns are never read out of SQLite. This is not
+   only tidiness — `pdf_bytes` is an in-row BLOB, so a hundred-row page built
+   from a bare `select()` would pull a hundred signed PDFs into memory.
+2. **Serializers.** Each one names every field it returns and builds a fresh
+   object. A row is never spread, so adding a column to the schema cannot
+   silently add it to a response.
+
+The portal never decrypts. A waiver shows `medicalPresent` and nothing more;
+reading the notes stays with `npm run waiver:read-medical`, which writes its
+own audit row. `submission_ip` and `user_agent` are personal data and appear
+in detail views only, never across the rows of a list.
+
+### Auditing, and why lists write nothing
+
+`audit_log` forbids `DELETE` **and** `UPDATE` (migration 0001), so anything
+written at browsing rate grows the database permanently and cannot be pruned.
+Lists therefore write no audit rows at all. The two genuinely privileged reads
+— a waiver's detail and its PDF — write one row each, deduplicated per waiver,
+per session, per day by a SELECT before the INSERT, which is the only
+deduplication the schema leaves open.
+
+Both are **side-effecting GETs**, which is safe only because `SameSite=Strict`
+withholds the session cookie from anything another site initiated. Relaxing
+that attribute would turn an `<img>` tag into a way to write undeletable rows
+into this database, and the UI must not prefetch waiver details on hover for
+the same reason.
+
+### Cross-site protection
+
+Four independent barriers, none of them load-bearing on its own:
+
+- `SameSite=Strict` on the session cookie, which is also `HttpOnly` and, in
+  production, `__Host-` prefixed (so the browser itself enforces Secure,
+  `Path=/` and no `Domain`).
+- An `Origin` check on every mutating route, compared against the configured
+  `ADMIN_ORIGIN` — never against `request.headers.host`, which an attacker may
+  control, or `request.protocol`, which depends on `TRUST_PROXY`. It fails
+  closed when the header is absent.
+- A required `X-Admin-Request: 1` header, which cannot be sent cross-origin
+  without a preflight — and the global CORS policy does not list it, so that
+  preflight fails.
+- The admin scope strips `access-control-allow-origin` from its responses, so
+  the public site's own allowed origin cannot read them either. This covers
+  the served interface as well as the API, and — via a not-found handler of
+  its own, encapsulated under the `/api/v1/admin` prefix — unrecognised paths
+  too. Without that handler the root one in `src/app.ts` answered, from the
+  root context, where the stripping hook does not run.
+
+### Login hardening
+
+- 5 attempts per IP per 15 minutes, counted both in the rate limiter and in
+  `admin_login_attempts`, which survives the restart the in-memory limiter
+  does not.
+- A wrong username is verified against a decoy hash carrying the real hash's
+  cost parameters, so response time does not reveal whether a username exists.
+- Every rejection is the same flat `Invalid credentials.` with no field
+  errors.
+- A failed attempt writes **no** audit row; a lockout writes exactly one.
+- A successful login revokes any session already live — one account, one
+  active session.
+
+### Serving the interface
+
+The portal's own pages are served by **this** service, not by the static host
+the public site uses. That is the whole reason the session cookie can be
+`SameSite=Strict`: the pages and the API share an origin, so the admin fetches
+are same-origin and CORS never enters into it.
+
+```
+GET /admin          -> public/admin.html
+GET /admin.txt      -> public/admin.txt          the route's RSC payload
+GET /admin/*        -> a real file under public/admin/, else <path>.html
+GET /_next/*        -> the build's shared assets
+```
+
+`src/modules/admin/admin.static.ts` registers these in their own encapsulated
+scope. `@fastify/static` is registered there with `serve: false` — it supplies
+`reply.sendFile` and nothing else, so every route under these prefixes is one
+written here rather than one the plugin generated. `/admin` and `/admin/` both
+serve the dashboard directly; neither redirects.
+
+The `<path>` → `<path>.html` fallback is the export's own resolution order,
+and it depends on `trailingSlash: false` in `next.config.ts` (pinned there
+with a comment saying so). With it true the export writes
+`admin/waivers/index.html` instead and every sub-route here 404s.
+
+`ADMIN_STATIC_DIR` is resolved against **this package**, not `process.cwd()` —
+the same reason `src/db/migrate.ts` resolves `drizzle/` that way. On Render
+the start command is `cd backend && node dist/index.js`, while `tsx` runs from
+the package root, so a cwd-relative path would work under exactly one of the
+two. With `ADMIN_ENABLED=true` and nothing at that path the service refuses to
+boot, rather than starting a portal whose every page is a 404.
+
+### The headers these pages carry, and why they are not global
+
+Helmet is registered app-wide with `contentSecurityPolicy: false` and the
+comment "the API only ever returns JSON". These four routes are the exception,
+so they set their own headers on their own scope:
+
+| Header | Value | Why not global |
+|---|---|---|
+| `Content-Security-Policy` | see below | The public API returns JSON; a policy there protects nothing |
+| `Cross-Origin-Resource-Policy` | `same-origin` | The global `cross-origin` is right for the public API and wrong for a portal |
+| `X-Frame-Options` | `DENY` | Belt to `frame-ancestors`' braces |
+| `X-Robots-Tag` | `noindex, nofollow` | Nothing else here is reachable by a crawler |
+
+The policy is `default-src 'self'` with `connect-src 'self'`, `object-src
+'none'`, `base-uri 'none'`, `frame-ancestors 'none'` and `form-action 'self'`.
+`script-src` keeps `'unsafe-inline'`, and that is a real concession rather
+than an oversight: Next's export bakes its bootstrap script into every page at
+build time, and a nonce has to differ per response, so `enableCSPNonces`
+cannot help a pre-rendered file. The rest of the policy is where the ground is
+made back — an injected script has nowhere to load from and nowhere to send
+what it reads.
+
+Two more things these routes do differently:
+
+- **They are exempt from the rate limit.** The global 100/15min is sized for
+  someone filling in a contact form; one page load of a static export is
+  20–40 requests. The failure would not be a slow portal — a 429 passes
+  through `setErrorHandler`, so the browser would receive JSON error envelopes
+  where it asked for JavaScript.
+- **They log at `warn`.** Assets would otherwise roughly double this
+  service's log volume.
+
+### Paths
+
+Every request path is checked before it becomes a filename, in this order:
+NUL bytes, backslashes, a Windows drive letter, an absolute path, then any
+`.`, `..` or dot-prefixed segment. What survives is resolved and confirmed to
+still be inside the root — the check that cannot be argued with, kept even
+though the first pass should have made it unreachable.
+
+The value is **not** decoded a second time. Fastify's router has already
+percent-decoded the wildcard parameter, so `%2e%2e%2f` arrives as `../` and is
+caught; decoding again would turn `%252e%252e` into `..` *after* the checks
+had passed, which is the bug the extra decode was meant to prevent.
+
+### Deploying it
+
+The live service runs on Render's **native Node runtime**, not
+`backend/Dockerfile` — `/readyz` reports the database under
+`/opt/render/project/src/backend/`, which a container built from that file
+could not produce. The Dockerfile now says so in its own header; it is for
+local and alternative hosting only.
+
+That is convenient here, because the native runtime checks the whole
+repository out, so the admin bundle is produced by the service's own build
+command with no image plumbing:
+
+```
+Build command:  npm ci && npm run build:admin && cd backend && npm ci && npm run build
+Start command:  cd backend && node dist/index.js
+```
+
+Both verified against the scripts in the two `package.json` files, and the
+start command run against a real build: it serves the portal with
+`ADMIN_STATIC_DIR` left at its default. `npm start` is the same thing plus
+`--env-file-if-exists=.env`, which is right locally and pointless on Render,
+where the environment comes from the dashboard.
+
+`npm run build:admin` (repository root) runs `next build` and then
+`scripts/copy-admin.mjs`, which writes `backend/public/` — what
+`ADMIN_STATIC_DIR` points at by default. `backend/public/` is a build
+artefact and is gitignored; a clone has to run that command before
+`ADMIN_ENABLED=true` will boot, which is deliberate.
+
+The public static host must **not** be given the same `out/` directory
+untouched: it contains the admin pages too, and serving them from an origin
+with no session cookie and none of the headers above is a second, confusing
+copy of the portal. `npm run check:public-export [dir]` refuses a directory
+that still carries `admin.html`, `admin.txt` or `admin/`.
+
+No migration step is added: see the deployment notes on database persistence.
+
 ## Chat assistant — `POST /api/v1/chat`
 
 The site's floating assistant. It answers questions about the expeditions,
@@ -649,7 +906,7 @@ directly, is a change to that one file. It is also the test seam:
 | `HOST` | `0.0.0.0` | Bind address |
 | `PORT` | `4000` | 1–65535 |
 | `LOG_LEVEL` | `info` | `fatal`…`trace`, or `silent` |
-| `TRUST_PROXY` | `false` | Set `true` **only** behind a reverse proxy you control |
+| `TRUST_PROXY` | `false` | Which upstream hops may set `X-Forwarded-For`. `false`, a list of range presets (`loopback`, `linklocal`, `uniquelocal`), or an IP/CIDR list. **`1` and `true` are rejected at boot** — see below |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated exact origins, no trailing slash |
 | `DATABASE_URL` | `file:./data/norbert.sqlite` | SQLite path. Accepts `file:`-prefixed or bare paths, and `:memory:` |
 | `EMAIL_TRANSPORT` | `console` | `console` logs instead of sending; `disabled` is a silent no-op (no logging, no `MAIL_*` required); `smtp` sends for real. Both `console` and `disabled` are rejected at boot in production |
@@ -672,6 +929,13 @@ directly, is a change to that one file. It is also the test seam:
 | `CHAT_SITE_URL` | *(unset)* | Optional. Sent as `HTTP-Referer` for attribution on the OpenRouter dashboard |
 | `CHAT_SITE_NAME` | `Norbert Mountain Guide` | Sent as `X-Title` for the same reason |
 | `CHAT_MAX_OUTPUT_TOKENS` | `800` | Hard ceiling per answer. The backstop on cost if the model ignores its brevity instruction |
+| `ADMIN_ENABLED` | `false` | Master switch for the admin portal. While `false`, nothing admin-related is registered: no login route, no `/admin` pages, no session cookie |
+| `ADMIN_USERNAME` | `admin` | Not a secret. The credential's strength lives entirely in the password |
+| `ADMIN_PASSWORD_HASH` | *(unset)* | **Required whenever `ADMIN_ENABLED` is true, in every environment.** Generate with `npm run admin:hash-password`. Its *format* is validated in every environment, so a truncated paste fails at boot rather than on the first login. Rotating it invalidates every signed-in session immediately |
+| `ADMIN_ORIGIN` | *(unset)* | **Required whenever `ADMIN_ENABLED` is true, in every environment** (locally that is usually `http://localhost:4000`). The bare origin the portal is served from, e.g. `https://api.example.at`. Mutating admin requests compare the `Origin` header against it and fail closed when it is missing |
+| `ADMIN_SESSION_TTL_MINUTES` | `720` | Absolute session lifetime. Activity never extends it |
+| `ADMIN_SESSION_IDLE_MINUTES` | `60` | Idle timeout, refreshed on each request within the absolute lifetime. Rejected at boot if it exceeds the lifetime, since it could then never fire |
+| `ADMIN_STATIC_DIR` | `public` | Where the built admin SPA lives, resolved against this package's own location rather than `process.cwd()` |
 
 Configuration is validated with Zod at startup. An invalid value aborts the
 process with a readable report and exit code 1 rather than failing later:
@@ -689,10 +953,73 @@ defaults, if `MEDICAL_ENCRYPTION_KEY` is unset — a production boot with no
 waiver encryption key is refused outright rather than left to fail on the first
 submission — or if `CHAT_ENABLED` is true with no `OPENROUTER_API_KEY`.
 
-`TRUST_PROXY` matters more than it looks: waiver records stamp the client IP
-onto a legally material, immutable field. Trusting `X-Forwarded-For` with no
-proxy in front would let clients spoof it; leaving it off *behind* a proxy
-records `127.0.0.1` for everyone.
+`ADMIN_PASSWORD_HASH` and `ADMIN_ORIGIN` are required whenever `ADMIN_ENABLED`
+is true, in **every** environment — without them the portal boots and then
+fails every sign-in attempt with an unexplained 401 or 403. In production it
+additionally refuses a `TRUST_PROXY` of `false`: behind a proxy every request
+would share one `request.ip`, making the login throttle a single global bucket
+rather than a per-client one.
+
+### Admin password
+
+`ADMIN_PASSWORD_HASH` holds a scrypt hash in the self-describing format
+`scrypt$N$r$p$saltBase64$hashBase64`, so the cost parameters travel with the
+hash and an old value keeps verifying after the defaults change. Generate one
+with:
+
+```powershell
+npm run admin:hash-password
+```
+
+The script reads the password from **stdin**, never from an argument — a
+password passed on the command line lands in shell history, in `ps` output and
+in any process listing, all of which outlive the terminal session. It prints
+the `ADMIN_PASSWORD_HASH=…` line on stdout and everything else on stderr, so
+piping it somewhere captures only the value.
+
+Two things the hashing deliberately does, both in `src/lib/adminPassword.ts`:
+it uses the **async** `scrypt` only (the login route is reachable without a
+credential, and a synchronous derivation would hand anyone a CPU-exhaustion
+lever over the single event loop the public forms, the waiver route and the
+chat endpoint all share), and it passes an **explicit `maxmem`** (Node defaults
+it to 32 MiB and scrypt needs `128 · N · r` bytes, so `N=32768, r=8` needs
+exactly 32 MiB and would otherwise throw at the moment someone tries to log in).
+
+Rotating the value logs everyone out: each session stores a fingerprint of the
+hash it was created under, and a request whose fingerprint no longer matches is
+rejected. No restart or cleanup step is needed.
+
+### `TRUST_PROXY`
+
+This matters more than it looks. `request.ip` is what the rate limiter buckets
+on and what waiver records stamp onto a legally material, immutable field, and
+`TRUST_PROXY` is what decides it. Leaving it `false` *behind* a proxy records
+the proxy's address for everyone — which also collapses every per-IP rate limit
+into a single shared bucket.
+
+It is **not** a boolean. Two spellings that look reasonable are both wrong, so
+each is rejected at boot with its own message rather than quietly misbehaving:
+
+| Value | Result |
+| --- | --- |
+| `false` | No proxy trusted. `request.ip` is the socket peer. The default. |
+| `loopback, linklocal, uniquelocal` | Trust any number of private/loopback/link-local hops and stop at the first publicly routable address. The usual setting behind a managed platform. |
+| `10.0.0.0/8, 192.168.1.1` | An explicit IP/CIDR allowlist. |
+| `1` *(or any number)* | **Rejected.** Reads as "trust one hop", but Fastify maps a numeric `trustProxy` to a function returning false for every hop (`getTrustProxyFn` in `fastify/lib/request.js`: *"Hop-count-only trust cannot validate the immediate peer. Fail closed"*), so it would silently behave exactly like `false`. |
+| `true` | **Rejected.** Trusts every hop, so `request.ip` becomes the leftmost `X-Forwarded-For` entry — a value the client supplies. Anyone could then choose their own rate-limit bucket and their own `submission_ip`. |
+
+Why a range list is the right shape: the nearest proxy appends the caller's
+address, so the first publicly routable entry in the chain *is* the real
+client. Stopping there means nothing a client puts in the header can displace
+it, and — unlike a fixed hop count — it keeps working if the platform adds or
+removes an internal hop.
+
+`test/lib/trustProxy.test.ts` pins this behaviour against the real Fastify
+version, including the spoofing attempts each rejected value would allow.
+Note what those tests do **not** prove: they forge headers locally, so they
+establish the Fastify/`proxy-addr` contract, **not** what any particular hosting
+provider actually puts in `X-Forwarded-For`. Confirm that separately against the
+deployment before relying on `request.ip` being a specific client.
 
 ## What is already wired up
 

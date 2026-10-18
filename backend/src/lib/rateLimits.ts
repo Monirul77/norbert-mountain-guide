@@ -39,3 +39,32 @@ export const CHAT_RATE_LIMIT: RateLimitOptions = {
   max: 15,
   timeWindow: "10 minutes",
 };
+
+/**
+ * Admin login attempts, per IP.
+ *
+ * Tight on purpose: one person knows this password, and they do not mistype
+ * it five times in a quarter of an hour. The limiter is only half the story —
+ * it lives in memory and resets with the process, so `admin_login_attempts`
+ * backs it with a count that survives a restart (see
+ * src/lib/adminLoginAttempts.ts).
+ */
+export const ADMIN_LOGIN_RATE_LIMIT: RateLimitOptions = {
+  max: 5,
+  timeWindow: "15 minutes",
+};
+
+/**
+ * The admin API, once signed in.
+ *
+ * Far looser than anything public, and deliberately so: the global
+ * 100/15min backstop is a per-IP budget sized for someone filling in one
+ * contact form, while a dashboard session is a table, its filters and its
+ * detail views — easily dozens of requests a minute from one person who has
+ * already proved who they are. Leaving the global limit to apply would lock
+ * the guide out of his own portal a few minutes into using it.
+ */
+export const ADMIN_API_RATE_LIMIT: RateLimitOptions = {
+  max: 600,
+  timeWindow: "15 minutes",
+};
