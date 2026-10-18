@@ -797,16 +797,50 @@ That is convenient here, because the native runtime checks the whole
 repository out, so the admin bundle is produced by the service's own build
 command with no image plumbing:
 
+**The service's Root Directory is `backend`**, so every command runs in
+`/opt/render/project/src/backend` — not at the repository root. The whole
+repository is still checked out, so the frontend half of the build is reached
+by climbing out of it:
+
 ```
-Build command:  npm ci && npm run build:admin && cd backend && npm ci && npm run build
-Start command:  cd backend && node dist/index.js
+Build command:  cd .. && npm ci && npm run build:admin && cd backend && npm ci && npm run build
+Start command:  node dist/index.js
 ```
 
-Both verified against the scripts in the two `package.json` files, and the
-start command run against a real build: it serves the portal with
-`ADMIN_STATIC_DIR` left at its default. `npm start` is the same thing plus
+The leading `cd ..` is not decoration. Without it `npm run build:admin`
+resolves against `backend/package.json`, which has no such script, and the
+build fails with `Missing script: "build:admin"` after a successful
+`npm ci` — which reads like the script is missing from the repository rather
+than like the command is running one directory too deep.
+
+For the same reason the start command carries no `cd backend`: it would
+resolve to `backend/backend`. `npm start` is the same thing plus
 `--env-file-if-exists=.env`, which is right locally and pointless on Render,
 where the environment comes from the dashboard.
+
+`node dist/index.js` has been run against a real build and serves the portal
+with `ADMIN_STATIC_DIR` left at its default.
+
+`backend/.node-version` pins the build to Node 24.18.0, and it is load-bearing
+rather than tidiness. `package.json` here says `engines: ">=22"`, and because
+Render reads the Root Directory's `package.json`, that unbounded range let it
+install whatever was newest — Node 26.12.0 on the first attempt. The backend's
+own `tsc` build is indifferent to that, but the `next build` this command now
+runs is not: on Node 26 it died prerendering `/de/register` with
+`TypeError: Cannot read properties of null (reading 'useContext')`, React's
+dispatcher being null. The identical commit, clean-installed from the
+lockfile, builds on Node 24. The pin removes the variable.
+
+The frontend service is not pinned and currently builds on Render's default,
+which is a latent instance of the same problem: the root `package.json`
+carries no `engines` field at all. Adding `.node-version` at the repository
+root would close that, at the cost of changing a service that works today.
+
+Note that the admin interface is built from `src/` at the repository root
+while this service's Root Directory is `backend/`. A change to the admin UI
+alone therefore touches no file under `backend/`, so check that it still
+triggers a backend redeploy — the bundle this service serves is produced by
+*its* build, and a frontend-only deploy does not refresh it.
 
 `npm run build:admin` (repository root) runs `next build` and then
 `scripts/copy-admin.mjs`, which writes `backend/public/` — what
