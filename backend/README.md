@@ -715,6 +715,19 @@ the public site uses. That is the whole reason the session cookie can be
 `SameSite=Strict`: the pages and the API share an origin, so the admin fetches
 are same-origin and CORS never enters into it.
 
+The static host does carry a **redirect** at `/admin`, because an API
+hostname is not something anyone wants to bookmark. It is a 302 to this
+service's `/admin`, preserving the path, and it is the only thing about the
+portal that lives over there — the pages themselves were deliberately removed
+from that host's export (`npm run build:public` at the repository root).
+
+**`ADMIN_ORIGIN` is still this service's origin, not the address the operator
+typed.** The redirect lands the browser here before it issues a single API
+call, so the frontend hostname never appears in an `Origin` header this
+service sees. Setting `ADMIN_ORIGIN` to the public site's origin to "match
+where people come from" is the obvious-looking change that 403s every
+sign-in.
+
 ```
 GET /admin          -> public/admin.html
 GET /admin.txt      -> public/admin.txt          the route's RSC payload
@@ -848,11 +861,13 @@ triggers a backend redeploy — the bundle this service serves is produced by
 artefact and is gitignored; a clone has to run that command before
 `ADMIN_ENABLED=true` will boot, which is deliberate.
 
-The public static host must **not** be given the same `out/` directory
-untouched: it contains the admin pages too, and serving them from an origin
-with no session cookie and none of the headers above is a second, confusing
-copy of the portal. `npm run check:public-export [dir]` refuses a directory
-that still carries `admin.html`, `admin.txt` or `admin/`.
+The public static host builds with `npm ci && npm run build:public`, which
+strips the admin pages from its own export and then proves they are gone;
+`npm run check:public-export [dir]` is the check it ends on, and it refuses a
+directory still carrying `admin.html`, `admin.txt` or `admin/`. Giving that
+host an untouched `out/` publishes a second copy of the portal on an origin
+with no session cookie and none of the headers above — and it shadows the
+`/admin` redirect that host is supposed to serve.
 
 No migration step is added: see the deployment notes on database persistence.
 

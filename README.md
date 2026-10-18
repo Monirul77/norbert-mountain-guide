@@ -79,8 +79,32 @@ Content-Security-Policy and no `X-Robots-Tag`.
 
 ```bash
 npm run build:admin          # next build, then copy out/admin* into backend/public/
+npm run build:public         # next build, then REMOVE out/admin* and prove it
 npm run check:public-export  # refuses a directory that still carries out/admin*
 ```
+
+The first two are a pair, one per deployed service. `build:admin` produces
+what the backend serves; `build:public` produces what the static host serves,
+and the two differ only in whether the admin pages are present.
+
+### The address the manager uses
+
+The portal's real home is the backend origin, and that does not change. But
+nobody wants to bookmark an API hostname, so the static host carries a
+**redirect**: `https://<public site>/admin` sends the browser to
+`https://<backend>/admin`, path and all.
+
+A redirect rather than a proxy or a second copy, because the redirect is the
+only one of the three that changes nothing. The browser ends up on the
+backend origin before it makes a single API call, so the cookie stays
+first-party, `SameSite=Strict` survives, and `ADMIN_ORIGIN` on the backend
+stays the **backend's** own origin — not the address the manager typed. That
+last point catches people: the frontend URL never appears in any `Origin`
+header the backend sees.
+
+Deliberately a 302, not a 301. A 301 is cached by the browser indefinitely,
+and if the portal later moves to a subdomain, everyone who hit the 301 keeps
+being sent to the old address.
 
 Working on it locally means going through the backend, not `next dev`: the
 API paths are relative, so on `localhost:3000` they would resolve against the
@@ -94,12 +118,18 @@ frontend dev server and 404. Run `npm run build:admin`, then the backend with
 navigation quietly breaks, because each route's `__next.*` payload files live
 in the directory beside it.
 
-**Before uploading `out/` to the public host, run
-`npm run check:public-export`** (Risk 11 in the implementation plan). It
-exits non-zero while any `admin*` entry is still there. Nothing in the portal
-is secret — the API is gated server-side and the UI is a thin client that
-cannot grant itself access — but a second copy at an unintended address is
-worth not having.
+`scripts/strip-admin-export.mjs` is its mirror image and runs in
+`build:public`: it deletes `admin.html`, `admin.txt` and `out/admin/`, then
+`check:public-export` proves they are gone and fails the build if they are
+not. It leaves `out/_next/` alone — those chunks are shared with the public
+pages, and the admin code among them is inert once nothing references it.
+
+**The public host must never publish `out/` as it comes out of `next build`**
+(Risk 11 in the implementation plan). Nothing in the portal is secret — the
+API is gated server-side and the UI is a thin client that cannot grant itself
+access — but a login form that can never log anyone in, sitting at the exact
+address the redirect is supposed to own, is worth not having. That copy was
+live for a while; this is what stops it coming back.
 
 Three constraints shape the portal's code, all of them downstream of
 `output: "export"`:
