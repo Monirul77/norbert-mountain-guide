@@ -1,15 +1,21 @@
 /*
- * Chat orchestration: system prompt -> optional tool round -> streamed answer.
+ * Chat orchestration: system prompt -> streamed answer, with an optional tool
+ * round in the middle.
  *
- * The tool round runs non-streamed because it produces no visitor-visible
- * text; only the final completion is streamed. That keeps the SSE handling
- * simple (text deltas only) without costing perceived latency, since the tool
- * round is a single fast call.
+ * The first completion is streamed with tools offered, so words reach the
+ * visitor as they are generated. Whether the model wanted a tool is only known
+ * once that stream ends, which costs nothing: a tool-calling response carries
+ * little or no prose, and any short preamble it does emit is text the visitor
+ * can usefully see while the tool runs.
+ *
+ * The alternative — a non-streamed round to decide first — made
+ * time-to-first-token equal to full generation time on every question that
+ * needed no tool, which is nearly all of them.
  */
 import type { FastifyBaseLogger } from "fastify";
 
 import type { ChatRequest } from "./chat.schema.js";
-import type { LlmClient, LlmMessage } from "./llm.js";
+import type { LlmClient, LlmMessage, LlmStreamResult } from "./llm.js";
 import { SYSTEM_PROMPT } from "./systemPrompt.js";
 import { CHAT_TOOLS, runToolCall } from "./tools.js";
 
@@ -49,26 +55,38 @@ export async function* streamChatReply(
   const telemetry: ChatTelemetry = { promptTokens: 0, completionTokens: 0, toolCalls: [] };
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
-    const completion = await llm.complete({ messages, tools: CHAT_TOOLS, signal });
-    telemetry.promptTokens += completion.usage.promptTokens;
-    telemetry.completionTokens += completion.usage.completionTokens;
+    const attempt = llm.stream({ messages, tools: CHAT_TOOLS, signal });
 
-    if (completion.toolCalls.length === 0) {
-      // The model answered directly. Emit that text rather than paying for a
-      // second call that would only reproduce it.
-      if (completion.content) yield completion.content;
-      return telemetry;
+    // Pass text straight through, but keep a copy: if a tool call turns up,
+    // the preamble the visitor just read belongs in the assistant message the
+    // follow-up call is built from.
+    let preamble = "";
+    let result: LlmStreamResult;
+    while (true) {
+      const { value, done } = await attempt.next();
+      if (done) {
+        result = value;
+        break;
+      }
+      preamble += value;
+      yield value;
     }
+
+    telemetry.promptTokens += result.promptTokens;
+    telemetry.completionTokens += result.completionTokens;
+
+    // No tool wanted: the answer was streamed in full above, as it was made.
+    if (result.toolCalls.length === 0) return telemetry;
 
     messages.push({
       role: "assistant",
-      content: completion.content || null,
-      tool_calls: completion.toolCalls,
+      content: preamble || null,
+      tool_calls: result.toolCalls,
     });
 
     // Parallel calls are permitted by the wire format; run them together.
     const results = await Promise.all(
-      completion.toolCalls.map(async (call) => ({
+      result.toolCalls.map(async (call) => ({
         call,
         output: await runToolCall(call),
       })),
@@ -84,9 +102,9 @@ export async function* streamChatReply(
 
   // Tool results are in hand; stream the answer built from them. Tools are
   // withheld here so the model answers instead of calling again.
-  const stream = llm.stream({ messages, signal });
+  const final = llm.stream({ messages, signal });
   while (true) {
-    const { value, done } = await stream.next();
+    const { value, done } = await final.next();
     if (done) {
       telemetry.promptTokens += value.promptTokens;
       telemetry.completionTokens += value.completionTokens;

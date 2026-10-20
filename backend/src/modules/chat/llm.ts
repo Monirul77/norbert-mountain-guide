@@ -5,7 +5,7 @@
  * /chat/completions shape, `tools` as JSON-schema functions, `tool_calls` on
  * the response, and the SSE delta stream terminated by `[DONE]`.
  *
- * chat.service.ts talks only to the two functions exported here, so swapping
+ * chat.service.ts talks only to the client exported here, so swapping
  * provider (or calling Anthropic directly) is a change to this file alone,
  * and the service is unit-testable by substituting a stub.
  */
@@ -40,23 +40,26 @@ export interface LlmRequest {
   signal?: AbortSignal;
 }
 
-export interface LlmCompletion {
-  /** Assistant text. Empty when the model chose to call a tool instead. */
-  content: string;
-  /** Present when the model wants tools run before it will answer. */
+export interface LlmUsage {
+  promptTokens: number;
+  completionTokens: number;
+}
+
+/**
+ * What a finished stream reports back.
+ *
+ * `toolCalls` is populated when the model chose to call tools rather than —
+ * or before — answering in prose. Accumulating them from the delta frames is
+ * what lets the first call stream: there is no need for a separate
+ * non-streamed round just to discover whether a tool is wanted.
+ */
+export interface LlmStreamResult extends LlmUsage {
   toolCalls: LlmToolCall[];
-  usage: { promptTokens: number; completionTokens: number };
 }
 
 /** The adapter surface chat.service.ts depends on. Tests pass a stub. */
 export interface LlmClient {
-  complete(request: LlmRequest): Promise<LlmCompletion>;
-  stream(request: LlmRequest): AsyncGenerator<string, LlmUsage, void>;
-}
-
-export interface LlmUsage {
-  promptTokens: number;
-  completionTokens: number;
+  stream(request: LlmRequest): AsyncGenerator<string, LlmStreamResult, void>;
 }
 
 /** Upstream took too long. Kept well under any proxy's idle timeout. */
@@ -73,7 +76,7 @@ function buildHeaders(env: Env): Record<string, string> {
   return headers;
 }
 
-function buildBody(env: Env, request: LlmRequest, stream: boolean): string {
+function buildBody(env: Env, request: LlmRequest): string {
   return JSON.stringify({
     model: env.OPENROUTER_MODEL,
     messages: request.messages,
@@ -82,7 +85,10 @@ function buildBody(env: Env, request: LlmRequest, stream: boolean): string {
     // knowledge base, with just enough variation to not sound canned.
     temperature: 0.3,
     ...(request.tools?.length ? { tools: request.tools } : {}),
-    ...(stream ? { stream: true, stream_options: { include_usage: true } } : {}),
+    // Always streamed: tool calls are recovered from the delta frames, so
+    // there is never a reason to wait for a whole response.
+    stream: true,
+    stream_options: { include_usage: true },
   });
 }
 
@@ -112,7 +118,6 @@ function withTimeout(signal: AbortSignal | undefined): {
 async function postToOpenRouter(
   env: Env,
   request: LlmRequest,
-  stream: boolean,
   signal: AbortSignal,
 ): Promise<Response> {
   let response: Response;
@@ -120,7 +125,7 @@ async function postToOpenRouter(
     response = await fetch(`${env.OPENROUTER_BASE_URL}/chat/completions`, {
       method: "POST",
       headers: buildHeaders(env),
-      body: buildBody(env, request, stream),
+      body: buildBody(env, request),
       signal,
     });
   } catch (cause) {
@@ -164,37 +169,47 @@ function parseSseData(line: string): Record<string, unknown> | null {
   }
 }
 
+/** A `tool_calls` fragment as it arrives on one delta frame. */
+interface ToolCallDelta {
+  index?: number;
+  id?: string;
+  type?: "function";
+  function?: { name?: string; arguments?: string };
+}
+
+/**
+ * Folds one frame's `tool_calls` fragments into the accumulator.
+ *
+ * The wire format splits a single call across frames, keyed by `index`: `id`
+ * and `function.name` arrive once, while `function.arguments` comes as string
+ * fragments that have to be concatenated in arrival order.
+ */
+function accumulateToolCalls(into: Map<number, LlmToolCall>, deltas: ToolCallDelta[]): void {
+  for (const delta of deltas) {
+    const index = delta.index ?? 0;
+    const call = into.get(index) ?? {
+      id: "",
+      type: "function" as const,
+      function: { name: "", arguments: "" },
+    };
+
+    if (delta.id) call.id = delta.id;
+    if (delta.function?.name) call.function.name = delta.function.name;
+    if (delta.function?.arguments) call.function.arguments += delta.function.arguments;
+
+    into.set(index, call);
+  }
+}
+
 export function createOpenRouterClient(env: Env): LlmClient {
   return {
-    async complete(request) {
-      const { signal, done } = withTimeout(request.signal);
-      try {
-        const response = await postToOpenRouter(env, request, false, signal);
-        const body = (await response.json()) as {
-          choices?: { message?: { content?: string | null; tool_calls?: LlmToolCall[] } }[];
-          usage?: { prompt_tokens?: number; completion_tokens?: number };
-        };
-
-        const message = body.choices?.[0]?.message;
-        return {
-          content: message?.content ?? "",
-          toolCalls: message?.tool_calls ?? [],
-          usage: {
-            promptTokens: body.usage?.prompt_tokens ?? 0,
-            completionTokens: body.usage?.completion_tokens ?? 0,
-          },
-        };
-      } finally {
-        done();
-      }
-    },
-
     async *stream(request) {
       const { signal, done } = withTimeout(request.signal);
       const usage: LlmUsage = { promptTokens: 0, completionTokens: 0 };
+      const toolCalls = new Map<number, LlmToolCall>();
 
       try {
-        const response = await postToOpenRouter(env, request, true, signal);
+        const response = await postToOpenRouter(env, request, signal);
         if (!response.body) {
           throw new AppError(
             502,
@@ -224,10 +239,14 @@ export function createOpenRouterClient(env: Env): LlmClient {
               if (!data) continue;
 
               const choices = data.choices as
-                | { delta?: { content?: string | null } }[]
+                | { delta?: { content?: string | null; tool_calls?: ToolCallDelta[] } }[]
                 | undefined;
-              const text = choices?.[0]?.delta?.content;
-              if (text) yield text;
+              const delta = choices?.[0]?.delta;
+
+              // Text goes out the moment it arrives; tool fragments are only
+              // collected, since they mean nothing until the stream ends.
+              if (delta?.content) yield delta.content;
+              if (delta?.tool_calls?.length) accumulateToolCalls(toolCalls, delta.tool_calls);
 
               const u = data.usage as
                 | { prompt_tokens?: number; completion_tokens?: number }
@@ -240,7 +259,7 @@ export function createOpenRouterClient(env: Env): LlmClient {
           }
         }
 
-        return usage;
+        return { ...usage, toolCalls: [...toolCalls.values()] };
       } finally {
         done();
       }

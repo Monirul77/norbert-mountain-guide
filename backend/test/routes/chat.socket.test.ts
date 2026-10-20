@@ -36,33 +36,16 @@ function signalAwareStub(): SignalAwareStub {
 
   return {
     sawAbort: () => aborted,
-    async complete(request) {
-      if (request.signal?.aborted) aborted = true;
-      return {
-        content: "",
-        toolCalls: [
-          {
-            id: "c1",
-            type: "function" as const,
-            function: {
-              name: "get_mountain_conditions",
-              arguments: JSON.stringify({ site: "lofoten" }),
-            },
-          },
-        ],
-        usage: { promptTokens: 0, completionTokens: 0 },
-      };
-    },
     async *stream(request) {
       for (const chunk of CHUNKS) {
         await new Promise((resolve) => setTimeout(resolve, 20));
         if (request.signal?.aborted) {
           aborted = true;
-          return { promptTokens: 0, completionTokens: 0 };
+          return { promptTokens: 0, completionTokens: 0, toolCalls: [] };
         }
         yield chunk;
       }
-      return { promptTokens: 0, completionTokens: 0 };
+      return { promptTokens: 0, completionTokens: 0, toolCalls: [] };
     },
   };
 }

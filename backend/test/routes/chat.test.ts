@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { MAX_MESSAGES, MAX_MESSAGE_CHARS, MAX_TOTAL_CHARS } from "../../src/modules/chat/chat.schema.js";
-import type { LlmClient, LlmCompletion, LlmRequest, LlmUsage } from "../../src/modules/chat/llm.js";
+import type { LlmClient, LlmRequest, LlmToolCall, LlmUsage } from "../../src/modules/chat/llm.js";
 import { clearWeatherCache } from "../../src/modules/chat/weather.js";
 import { buildTestApp, type TestApp } from "../helpers/buildTestApp.js";
 
@@ -17,11 +17,15 @@ const CHAT_ENV = { CHAT_ENABLED: "true", OPENROUTER_API_KEY: "test-key" };
 
 const NO_USAGE: LlmUsage = { promptTokens: 0, completionTokens: 0 };
 
-interface StubOptions {
-  /** Queued `complete()` results, consumed in order. */
-  completions?: LlmCompletion[];
-  /** Text chunks `stream()` yields. */
+/** One scripted `stream()` call: the text it yields, then what it returns. */
+interface StubTurn {
   chunks?: string[];
+  toolCalls?: LlmToolCall[];
+}
+
+interface StubOptions {
+  /** Scripted `stream()` calls, consumed in order. */
+  turns?: StubTurn[];
   failWith?: Error;
 }
 
@@ -31,23 +35,20 @@ interface StubLlm extends LlmClient {
 }
 
 function stubLlm(options: StubOptions = {}): StubLlm {
-  const completions = [...(options.completions ?? [])];
+  const turns = [...(options.turns ?? [])];
   const requests: LlmRequest[] = [];
 
   return {
     requests,
-    async complete(request) {
-      requests.push(request);
-      if (options.failWith) throw options.failWith;
-      return (
-        completions.shift() ?? { content: "Stub answer.", toolCalls: [], usage: NO_USAGE }
-      );
-    },
     async *stream(request) {
       requests.push(request);
       if (options.failWith) throw options.failWith;
-      for (const chunk of options.chunks ?? ["Stub ", "stream."]) yield chunk;
-      return NO_USAGE;
+
+      // An unscripted call still says something, so tests that only care
+      // about validation or the prompt need no script at all.
+      const turn = turns.shift();
+      for (const chunk of turn ? (turn.chunks ?? []) : ["Stub ", "stream."]) yield chunk;
+      return { ...NO_USAGE, toolCalls: turn?.toolCalls ?? [] };
     },
   };
 }
@@ -93,7 +94,7 @@ async function withChat(options: StubOptions = {}, envOverrides: Record<string, 
 describe("POST /api/v1/chat", () => {
   it("streams the model's answer as SSE delta events", async () => {
     const { app } = await withChat({
-      completions: [{ content: "Mont Blanc runs six days.", toolCalls: [], usage: NO_USAGE }],
+      turns: [{ chunks: ["Mont Blanc ", "runs six days."] }],
     });
 
     const response = await app.inject({
@@ -106,6 +107,27 @@ describe("POST /api/v1/chat", () => {
     expect(response.headers["content-type"]).toContain("text/event-stream");
     expect(textOf(response.body)).toBe("Mont Blanc runs six days.");
     expect(parseSse(response.body).at(-1)?.event).toBe("done");
+  });
+
+  it("streams the first call instead of buffering a finished answer", async () => {
+    // Regression guard. The service used to open with a non-streamed call to
+    // find out whether a tool was wanted, so the whole answer arrived as a
+    // single delta and time-to-first-token was full generation time.
+    const { app, llm } = await withChat({
+      turns: [{ chunks: ["One ", "token ", "at ", "a ", "time."] }],
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/v1/chat",
+      payload: ask("How long is Mont Blanc?"),
+    });
+
+    const deltas = parseSse(response.body).filter((e) => e.event === "delta");
+    expect(deltas).toHaveLength(5);
+    // One upstream call, and it was offered the tools.
+    expect(llm.requests).toHaveLength(1);
+    expect(llm.requests[0]?.tools?.length).toBeGreaterThan(0);
   });
 
   it("puts the knowledge base in the system prompt ahead of the conversation", async () => {
@@ -125,9 +147,8 @@ describe("POST /api/v1/chat", () => {
 
   it("runs a tool call, feeds the result back, then streams the answer", async () => {
     const { app, llm } = await withChat({
-      completions: [
+      turns: [
         {
-          content: "",
           toolCalls: [
             {
               id: "call_1",
@@ -138,10 +159,9 @@ describe("POST /api/v1/chat", () => {
               },
             },
           ],
-          usage: NO_USAGE,
         },
+        { chunks: ["Conditions ", "in Lofoten..."] },
       ],
-      chunks: ["Conditions ", "in Lofoten..."],
     });
 
     const response = await app.inject({
@@ -166,9 +186,8 @@ describe("POST /api/v1/chat", () => {
 
   it("reports an unknown tool site without failing the answer", async () => {
     const { app, llm } = await withChat({
-      completions: [
+      turns: [
         {
-          content: "",
           toolCalls: [
             {
               id: "call_1",
@@ -179,7 +198,6 @@ describe("POST /api/v1/chat", () => {
               },
             },
           ],
-          usage: NO_USAGE,
         },
       ],
     });
