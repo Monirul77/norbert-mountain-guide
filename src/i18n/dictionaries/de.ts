@@ -61,6 +61,7 @@ export const de: Dictionary = {
     switchToNight: "Zum Nachtmodus wechseln",
     dayMode: "Tagmodus",
     nightMode: "Nachtmodus",
+    adminLogin: "Als Admin anmelden",
   },
 
   /* ── Hero ──────────────────────────────────────────────────────── */

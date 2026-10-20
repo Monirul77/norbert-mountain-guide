@@ -59,6 +59,9 @@ export const en = {
     switchToNight: "Switch to night mode",
     dayMode: "Day Mode",
     nightMode: "Night Mode",
+    // The guide's own way in. Not a visitor-facing feature, which is why it
+    // sits at the bottom of the menu panel rather than in the main nav.
+    adminLogin: "Login as Admin",
   },
 
   /* ── Hero ──────────────────────────────────────────────────────── */

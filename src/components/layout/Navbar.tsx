@@ -2,12 +2,29 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ShieldCheck } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import { API_BASE_URL } from "@/lib/apiBase";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
+
+/**
+ * Where the admin portal actually lives.
+ *
+ * An absolute URL on the backend origin, not a relative `/admin`, because the
+ * portal is served by the Fastify backend rather than by this static site —
+ * that is what keeps its session cookie first-party and `SameSite=Strict`.
+ * `scripts/strip-admin-export.mjs` deletes the admin pages from this site's
+ * export precisely so no second copy exists here, so a relative link would
+ * land on this site's 404.
+ *
+ * Reuses `API_BASE_URL` because the API and the portal share that origin by
+ * design; it is inlined at build time, so this follows whatever
+ * `NEXT_PUBLIC_API_URL` the deploy was built with.
+ */
+const ADMIN_PORTAL_URL = `${API_BASE_URL}/admin`;
 
 interface NavbarProps {
   locale: Locale;
@@ -146,6 +163,24 @@ export default function Navbar({ locale, dict }: NavbarProps) {
                     <Button variant="gold" size="sm" href="#connect">
                       {dict.common.planYourAdventure}
                     </Button>
+                  </div>
+
+                  {/*
+                   * A plain <a>, not next/link: this leaves the static site
+                   * for the backend origin, which client-side routing cannot
+                   * do. Separated from the visitor links above so it reads as
+                   * what it is — the guide's own entrance, not a page to
+                   * browse.
+                   */}
+                  <div className="mt-3 pt-3 border-t border-white/10">
+                    <a
+                      href={ADMIN_PORTAL_URL}
+                      className="inline-flex items-center gap-2 text-white/45 hover:text-t-accent font-sans text-[11.5px] tracking-wide transition-colors duration-200"
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      <ShieldCheck size={14} />
+                      {dict.nav.adminLogin}
+                    </a>
                   </div>
                 </div>
               </div>
