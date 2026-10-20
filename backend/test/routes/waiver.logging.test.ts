@@ -25,6 +25,7 @@ const validBody = {
   "ack-1": true,
   "ack-2": true,
   "ack-3": true,
+  "ack-4": true,
   signature: "Anna Berger",
   _t: String(Date.now() - 10_000),
 };

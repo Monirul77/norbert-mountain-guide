@@ -4,7 +4,7 @@
  * Produced by scripts/build-knowledge.ts from src/data/*.ts and
  * knowledge/site-copy.md. Run `npm run build:knowledge` to regenerate.
  *
- * Source hash: 357e59d16884810c
+ * Source hash: ba68c5511cb84284
  */
 
 /** The full site content, injected verbatim into the chat system prompt. */
@@ -171,20 +171,20 @@ A core equipment list is shared before every expedition and tailored to the rout
 
 ## Frequently asked questions
 
-### Who can join these expeditions?
-Most expeditions require intermediate alpine experience and solid fitness. Some are designed for motivated beginners. During our first consultation we review your background, current fitness, and goals together to find the right expedition — there is no one-size-fits-all here.
+### Can I co-create a personalized experience?
+Yes you can. And you are very much invited to do so. Great things evolve when your desires and needs are being matched with Norbert's insights and experience. "I am always curious to realize special requests and to match them with my athlete's skills and budget:"
 
-### Do I need avalanche experience?
-For ski touring and winter expeditions, a foundational understanding of avalanche safety (AST Level 1 or equivalent) is strongly recommended. I carry full safety equipment and provide thorough briefings before every day in the field. Dedicated avalanche safety courses can be arranged on request.
+### Do I need avalanche training?
+For ski touring and winter expeditions, a foundational understanding of avalanche safety (AST Level 1 or equivalent) is strongly recommended. We all will carry full safety equipment and I provide thorough briefings before every day in the field. Dedicated avalanche safety courses can be arranged on request.
 
 ### What gear is required?
-Gear lists are tailored to each expedition and provided in full after booking. Core items typically include mountaineering boots, crampons, ice axe, harness, helmet, and layered technical clothing. Guidance on rental, purchase, and testing gear locally is always part of the preparation process.
+Gear lists are tailored to each journey and provided in full after booking. Core items typically include ski mountaineering boots, crampons, ice axe, harness, helmet, and layered technical clothing as well as sun protection and beacon. Guidance on rental, purchase, and testing gear locally is usually part of the preparation process.
 
 ### How fit should I be?
-You should be comfortable hiking 6–8 hours continuously with a 10–15 kg pack and gaining 1 000 m of elevation in a day. Regular training — hiking, running, cycling — started 3–4 months before departure is ideal. I share specific fitness benchmarks and a preparation guide once a date is confirmed.
+Depending on the expedition, you should be comfortable hiking 4-8 hours continuously with a 6-8 kg pack and gaining up to 1500 m of altitude a day. Regular training - hiking, running, cycling - started 3–4 months before departure is ideal. I share specific fitness benchmarks and a preparation guide once a date is confirmed.
 
-### How are weather conditions monitored?
-I monitor multiple forecasting services — including YR, Meteoblue, and local mountain weather stations — every day during an expedition. All itineraries include buffer days for weather holds built in from the start. Safety always takes priority over the summit. No mountain goes anywhere.
+### What's the weather and the snowpack going to be?
+Nature rules, always. I monitor multiple forecasting services - including YR, Meteoblue, and local mountain weather stations - every day during a guide. All itineraries include buffer program for weather holds. There is never a dull moment during down days. Safety always takes priority over the summit. No mountain goes anywhere.
 
 ## Current conditions areas
 
@@ -208,6 +208,40 @@ refer people to the official bulletin linked below.
 - Terrain: St. Christoph am Arlberg, Tyrol
 - Avalanche bulletin: Lawinenwarndienst Tirol — Arlberg, Tyrol
 - Bulletin URL: https://www.avalanche.report/bulletin
+### Dachstein (tool id: \`dachstein\`)
+- Terrain: Dachstein massif, Styria
+- Avalanche bulletin: Lawinenwarndienst Steiermark — Dachstein, Styria
+- Bulletin URL: https://www.lawine-steiermark.at/
+### Piz Buin (tool id: \`piz-buin\`)
+- Terrain: Silvretta massif, Vorarlberg
+- Avalanche bulletin: Lawinenwarndienst Vorarlberg — Silvretta, Vorarlberg
+- Bulletin URL: https://www.vorarlberg.at/lawine
+### Zederhaus (tool id: \`zederhaus\`)
+- Terrain: Zederhaus valley, Hohe Tauern
+- Avalanche bulletin: Lawinenwarndienst Salzburg — Lungau, Salzburg
+- Bulletin URL: https://www.lawine.salzburg.at/
+### Åndalsnes (tool id: \`romsdalen\`)
+- Terrain: Romsdalen, Møre og Romsdal
+- Avalanche bulletin: Varsom (NVE) — Romsdal
+- Bulletin URL: https://www.varsom.no/en/avalanches/avalanche-warnings/
+### Tromsø (tool id: \`tromso\`)
+- Terrain: Tromsdalstinden, Troms
+- Avalanche bulletin: Varsom (NVE) — Tromsø
+- Bulletin URL: https://www.varsom.no/en/avalanches/avalanche-warnings/
+### Niseko United (tool id: \`niseko\`)
+- Terrain: Niseko Annupuri, Hokkaido
+- Avalanche bulletin: Niseko Avalanche Information — Niseko
+- Bulletin URL: https://niseko.nadare.info/
+### Rusutsu (tool id: \`rusutsu\`)
+- Terrain: Mt. Isola, Hokkaido
+- Avalanche bulletin: none published for this area. Say so plainly and
+  point to resort patrol and local guiding advice; never offer a
+  neighbouring range's bulletin as if it covered this one.
+### Nozawa Onsen (tool id: \`nozawa-onsen\`)
+- Terrain: Mt. Kenashi, Nagano
+- Avalanche bulletin: none published for this area. Say so plainly and
+  point to resort patrol and local guiding advice; never offer a
+  neighbouring range's bulletin as if it covered this one.
 
 ## Journal
 
@@ -274,7 +308,7 @@ what they currently say.
 `;
 
 /** Short digest of the source content, asserted by the freshness test. */
-export const KNOWLEDGE_HASH = "357e59d16884810c";
+export const KNOWLEDGE_HASH = "ba68c5511cb84284";
 
 /**
  * The conditions areas, as structured data for the get_mountain_conditions
@@ -288,9 +322,10 @@ export interface ChatConditionSite {
   latitude: number;
   longitude: number;
   terrain: string;
-  avalancheService: string;
-  avalancheRegion: string;
-  avalancheUrl: string;
+  /** Absent where no service publishes a bulletin for the area. */
+  avalancheService?: string;
+  avalancheRegion?: string;
+  avalancheUrl?: string;
 }
 
 export const CONDITION_SITES: readonly ChatConditionSite[] = [
@@ -323,5 +358,79 @@ export const CONDITION_SITES: readonly ChatConditionSite[] = [
     "avalancheService": "Lawinenwarndienst Tirol",
     "avalancheRegion": "Arlberg, Tyrol",
     "avalancheUrl": "https://www.avalanche.report/bulletin"
+  },
+  {
+    "id": "dachstein",
+    "location": "Dachstein",
+    "latitude": 47.4753,
+    "longitude": 13.6061,
+    "terrain": "Dachstein massif, Styria",
+    "avalancheService": "Lawinenwarndienst Steiermark",
+    "avalancheRegion": "Dachstein, Styria",
+    "avalancheUrl": "https://www.lawine-steiermark.at/"
+  },
+  {
+    "id": "piz-buin",
+    "location": "Piz Buin",
+    "latitude": 46.8442,
+    "longitude": 10.1194,
+    "terrain": "Silvretta massif, Vorarlberg",
+    "avalancheService": "Lawinenwarndienst Vorarlberg",
+    "avalancheRegion": "Silvretta, Vorarlberg",
+    "avalancheUrl": "https://www.vorarlberg.at/lawine"
+  },
+  {
+    "id": "zederhaus",
+    "location": "Zederhaus",
+    "latitude": 47.1333,
+    "longitude": 13.5083,
+    "terrain": "Zederhaus valley, Hohe Tauern",
+    "avalancheService": "Lawinenwarndienst Salzburg",
+    "avalancheRegion": "Lungau, Salzburg",
+    "avalancheUrl": "https://www.lawine.salzburg.at/"
+  },
+  {
+    "id": "romsdalen",
+    "location": "Åndalsnes",
+    "latitude": 62.4833,
+    "longitude": 7.8,
+    "terrain": "Romsdalen, Møre og Romsdal",
+    "avalancheService": "Varsom (NVE)",
+    "avalancheRegion": "Romsdal",
+    "avalancheUrl": "https://www.varsom.no/en/avalanches/avalanche-warnings/"
+  },
+  {
+    "id": "tromso",
+    "location": "Tromsø",
+    "latitude": 69.6333,
+    "longitude": 19.1333,
+    "terrain": "Tromsdalstinden, Troms",
+    "avalancheService": "Varsom (NVE)",
+    "avalancheRegion": "Tromsø",
+    "avalancheUrl": "https://www.varsom.no/en/avalanches/avalanche-warnings/"
+  },
+  {
+    "id": "niseko",
+    "location": "Niseko United",
+    "latitude": 42.87,
+    "longitude": 140.65,
+    "terrain": "Niseko Annupuri, Hokkaido",
+    "avalancheService": "Niseko Avalanche Information",
+    "avalancheRegion": "Niseko",
+    "avalancheUrl": "https://niseko.nadare.info/"
+  },
+  {
+    "id": "rusutsu",
+    "location": "Rusutsu",
+    "latitude": 42.7247,
+    "longitude": 140.9097,
+    "terrain": "Mt. Isola, Hokkaido"
+  },
+  {
+    "id": "nozawa-onsen",
+    "location": "Nozawa Onsen",
+    "latitude": 36.9333,
+    "longitude": 138.4667,
+    "terrain": "Mt. Kenashi, Nagano"
   }
 ] as const;

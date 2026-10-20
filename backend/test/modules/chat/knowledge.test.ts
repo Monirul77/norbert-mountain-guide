@@ -61,11 +61,31 @@ describe("knowledge base", () => {
   });
 
   it("exposes the condition sites the weather tool needs", () => {
-    expect(CONDITION_SITES.map((s) => s.id)).toEqual(["lofoten", "valdez", "st-christoph"]);
+    expect(CONDITION_SITES.map((s) => s.id)).toEqual([
+      "lofoten",
+      "valdez",
+      "st-christoph",
+      "dachstein",
+      "piz-buin",
+      "zederhaus",
+      "romsdalen",
+      "tromso",
+      "niseko",
+      "rusutsu",
+      "nozawa-onsen",
+    ]);
     for (const site of CONDITION_SITES) {
       expect(Number.isFinite(site.latitude)).toBe(true);
       expect(Number.isFinite(site.longitude)).toBe(true);
-      expect(site.avalancheUrl).toMatch(/^https:\/\//);
+      // Not every area has a public bulletin; where one exists it must be a
+      // real https link, and where it does not, all three fields stay absent
+      // so nothing can render a half-filled citation.
+      if (site.avalancheService === undefined) {
+        expect(site.avalancheRegion).toBeUndefined();
+        expect(site.avalancheUrl).toBeUndefined();
+      } else {
+        expect(site.avalancheUrl).toMatch(/^https:\/\//);
+      }
     }
   });
 

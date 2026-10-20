@@ -30,7 +30,7 @@ import {
 import { WAIVER_ACKNOWLEDGEMENT_TEXTS } from "../../lib/formOptions.js";
 import { validationErrorFromZod } from "../../lib/errors.js";
 
-/** The frontend renders exactly four acknowledgement checkboxes, `ack-0`..`ack-3`. */
+/** The frontend renders exactly five acknowledgement checkboxes, `ack-0`..`ack-4`. */
 const ACKNOWLEDGEMENT_COUNT = WAIVER_ACKNOWLEDGEMENT_TEXTS.length;
 
 export const waiverWireSchema = z
@@ -47,6 +47,7 @@ export const waiverWireSchema = z
     "ack-1": checkboxField,
     "ack-2": checkboxField,
     "ack-3": checkboxField,
+    "ack-4": checkboxField,
 
     signature: requiredText(1, 160),
     date: optionalDateString(),
@@ -103,7 +104,7 @@ function normalizeNameForComparison(value: string): string {
  * the participant's name. Returns an empty object when everything is valid;
  * the route throws `AppError.validation(fieldErrors)` when it isn't.
  *
- * Errors are reported under the exact wire names (`ack-0`..`ack-3`,
+ * Errors are reported under the exact wire names (`ack-0`..`ack-4`,
  * `signature`) for the same reason every other form's are: so the submitting
  * page can map a field error straight back onto the input by its `id`.
  */

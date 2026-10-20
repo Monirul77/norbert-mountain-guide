@@ -17,6 +17,7 @@ const validBody = {
   "ack-1": true,
   "ack-2": true,
   "ack-3": true,
+  "ack-4": true,
   signature: "Anna Berger",
   date: "2026-10-09",
 };
@@ -49,6 +50,7 @@ describe("waiverWireSchema — valid", () => {
     expect(result["ack-1"]).toBe(false);
     expect(result["ack-2"]).toBe(false);
     expect(result["ack-3"]).toBe(false);
+    expect(result["ack-4"]).toBe(false);
   });
 });
 
@@ -99,9 +101,9 @@ describe("parseWaiver — domain mapping", () => {
     expect(domain.dateOfBirth).toBe("1991-04-02");
   });
 
-  it("collects the four acknowledgement checkboxes into a positional array", () => {
+  it("collects the five acknowledgement checkboxes into a positional array", () => {
     const domain = parseWaiver({ ...validBody, "ack-2": false });
-    expect(domain.acknowledgements).toEqual([true, true, false, true]);
+    expect(domain.acknowledgements).toEqual([true, true, false, true, true]);
   });
 
   it("snapshots the current acknowledgement wording alongside the checkbox values", () => {
@@ -145,15 +147,16 @@ describe("validateWaiverBusinessRules", () => {
     expect(Object.keys(errors).sort()).toEqual(["ack-1", "ack-3"]);
   });
 
-  it("reports all four when none are ticked", () => {
+  it("reports all five when none are ticked", () => {
     const errors = validateWaiverBusinessRules({
       ...validWire,
       "ack-0": false,
       "ack-1": false,
       "ack-2": false,
       "ack-3": false,
+      "ack-4": false,
     });
-    expect(Object.keys(errors).sort()).toEqual(["ack-0", "ack-1", "ack-2", "ack-3"]);
+    expect(Object.keys(errors).sort()).toEqual(["ack-0", "ack-1", "ack-2", "ack-3", "ack-4"]);
   });
 
   it("reports a signature that doesn't match the participant's name", () => {

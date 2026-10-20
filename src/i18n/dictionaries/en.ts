@@ -162,16 +162,16 @@ export const en = {
     beforeYourTrip: "Before Your Trip",
     preTripForms: [
       {
+        href: "/waiver",
+        label: "Sign the Waiver",
+        description:
+          "Once you have signed up for a trip, this is the next step. Every guest signs an acknowledgement of risk — including the principle of individual responsibility — before we set out.",
+      },
+      {
         href: "/skill-assessment",
         label: "Skill Assessment",
         description:
           "A short self-assessment of your experience and fitness, so I can match you to the right expedition and prepare properly for it.",
-      },
-      {
-        href: "/waiver",
-        label: "Sign the Waiver",
-        description:
-          "Every guest signs an acknowledgement of risk before we set out. Please read and complete it ahead of your trip.",
       },
     ],
   },
@@ -206,6 +206,8 @@ export const en = {
     avalanche: "Avalanche",
     /** `{region}` is the warning service's own wording for the forecast area. */
     officialBulletin: "Official bulletin — {region}",
+    noBulletin: "No public avalanche bulletin",
+    noBulletinHint: "Rely on resort patrol and local guiding advice.",
     loading: "Loading live conditions…",
     noReading: "No reading available",
     unavailable: "Live conditions unavailable",
@@ -434,7 +436,7 @@ export const en = {
       eyebrow: "Waiver",
       title: "Acknowledgement of risk.",
       subtitle:
-        "A clear understanding of risk keeps everyone safe in the mountains. Please read and complete the acknowledgement below before your trip.",
+        "This is only needed once you have signed up for a trip. A clear understanding of risk keeps everyone safe in the mountains — please read and complete the acknowledgement below before we set out.",
       name: "Participant full name",
       namePlaceholder: "Full legal name",
       dob: "Date of birth",
@@ -454,6 +456,7 @@ export const en = {
         "I agree to follow the guide's instructions and decisions at all times.",
         "I confirm I hold valid travel and mountain-rescue insurance for the trip.",
         "I have declared any relevant medical conditions above.",
+        "I acknowledge the principle of INDIVIDUAL RESPONSIBILITY when being in the mountains and I will comply accordingly.",
       ],
       signature: "Signature (type full name)",
       signatureHint: "Type your full name exactly as entered above.",

@@ -26,7 +26,7 @@ function waiverRow(overrides: Record<string, unknown> = {}) {
     dateOfBirth: "1991-04-02",
     emergencyContactName: "Felix Berger",
     emergencyContactPhone: "+43 660 1234567",
-    acknowledgements: [true, true, true, true],
+    acknowledgements: [true, true, true, true, true],
     acknowledgementTexts: ["a", "b", "c", "d"],
     signatureTyped: "Anna Berger",
     signedOn: "2026-10-09",
@@ -176,7 +176,7 @@ describe("schema constraints", () => {
   it("stores a waiver with its acknowledgement text snapshot", () => {
     const row = handle.db.insert(waivers).values(waiverRow()).returning().get();
 
-    expect(row.acknowledgements).toEqual([true, true, true, true]);
+    expect(row.acknowledgements).toEqual([true, true, true, true, true]);
     expect(row.acknowledgementTexts).toHaveLength(4);
     expect(row.medicalPresent).toBe(false);
     expect(row.signedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);

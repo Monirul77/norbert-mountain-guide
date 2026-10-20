@@ -30,7 +30,7 @@ function waiverRow(overrides: Record<string, unknown> = {}) {
     participantName: "Anna Berger",
     emergencyContactName: "Felix Berger",
     emergencyContactPhone: "+43 660 1234567",
-    acknowledgements: [true, true, true, true],
+    acknowledgements: [true, true, true, true, true],
     acknowledgementTexts: ["a", "b", "c", "d"],
     signatureTyped: "Anna Berger",
     signedOn: "2024-01-01",

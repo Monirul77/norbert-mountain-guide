@@ -19,6 +19,7 @@ const validBody = {
   "ack-1": true,
   "ack-2": true,
   "ack-3": true,
+  "ack-4": true,
   signature: "Anna Berger",
   date: "2026-10-09",
 };
@@ -67,7 +68,7 @@ describe("POST /api/v1/waivers — persistence", () => {
     expect(row).toBeDefined();
     expect(row?.participantName).toBe("Anna Berger");
     expect(row?.emergencyContactName).toBe("Felix Berger");
-    expect(row?.acknowledgements).toEqual([true, true, true, true]);
+    expect(row?.acknowledgements).toEqual([true, true, true, true, true]);
     expect(row?.signatureTyped).toBe("Anna Berger");
     expect(row?.medicalPresent).toBe(true);
     expect(row?.pdfBytes?.subarray(0, 5).toString("ascii")).toBe("%PDF-");

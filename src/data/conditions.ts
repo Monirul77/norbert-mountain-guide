@@ -147,6 +147,52 @@ const en: ConditionSite[] = [
       url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
     },
   },
+  {
+    id: "niseko",
+    location: "Niseko United",
+    // The Annupuri massif that the four Niseko United resorts share
+    // (en.wikipedia.org/wiki/Niseko_Annupuri, summit 1,308 m). The point sits
+    // on the upper mountain rather than at a village base: Open-Meteo
+    // resolves it to 929 m, mid-way up the 255–1,188 m lift-served band.
+    latitude: 42.87,
+    longitude: 140.65,
+    terrain: "Niseko Annupuri, Hokkaido",
+    avalancheForecast: {
+      service: "Niseko Avalanche Information",
+      region: "Niseko",
+      url: "https://niseko.nadare.info/",
+    },
+  },
+  {
+    id: "rusutsu",
+    location: "Rusutsu",
+    // Mt. Isola, the highest of the three Rusutsu hills
+    // (en.wikipedia.org/wiki/Rusutsu, Isola 994 m).
+    // Open-Meteo resolves this point to 685 m.
+    //
+    // No avalancheForecast: Japan's recreational bulletins cover a handful of
+    // areas, and Rusutsu is not among them. The nearest is the Japan
+    // Avalanche Network's Niseko/Yotei/Yoichi region, which does not state
+    // that it includes Rusutsu — so no link is given rather than one that
+    // would overstate its coverage.
+    latitude: 42.7247,
+    longitude: 140.9097,
+    terrain: "Mt. Isola, Hokkaido",
+  },
+  {
+    id: "nozawa-onsen",
+    location: "Nozawa Onsen",
+    // Mt. Kenashi above the village, the high point of the ski area
+    // (en.wikipedia.org/wiki/Nozawaonsen,_Nagano, Kenashi 1,650 m).
+    // Open-Meteo resolves this point to 1,031 m.
+    //
+    // No avalancheForecast: no Japan Avalanche Network region names Nozawa
+    // Onsen. Hakuba and Myōkō are separate massifs 25 km or more away, so
+    // neither bulletin is linked here.
+    latitude: 36.9333,
+    longitude: 138.4667,
+    terrain: "Mt. Kenashi, Nagano",
+  },
 ];
 
 const de: ConditionSite[] = [
@@ -245,6 +291,32 @@ const de: ConditionSite[] = [
       region: "Tromsø",
       url: "https://www.varsom.no/en/avalanches/avalanche-warnings/",
     },
+  },
+  {
+    id: "niseko",
+    location: "Niseko United",
+    latitude: 42.87,
+    longitude: 140.65,
+    terrain: "Niseko Annupuri, Hokkaido",
+    avalancheForecast: {
+      service: "Niseko Avalanche Information",
+      region: "Niseko",
+      url: "https://niseko.nadare.info/",
+    },
+  },
+  {
+    id: "rusutsu",
+    location: "Rusutsu",
+    latitude: 42.7247,
+    longitude: 140.9097,
+    terrain: "Mt. Isola, Hokkaido",
+  },
+  {
+    id: "nozawa-onsen",
+    location: "Nozawa Onsen",
+    latitude: 36.9333,
+    longitude: 138.4667,
+    terrain: "Mt. Kenashi, Nagano",
   },
 ];
 

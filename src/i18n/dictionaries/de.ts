@@ -161,16 +161,16 @@ export const de: Dictionary = {
     beforeYourTrip: "Vor Ihrer Reise",
     preTripForms: [
       {
+        href: "/waiver",
+        label: "Haftungserklärung unterzeichnen",
+        description:
+          "Sobald Sie sich für eine Reise angemeldet haben, ist dies der nächste Schritt. Jeder Gast unterzeichnet vor dem Aufbruch eine Risikoerklärung — einschließlich des Prinzips der Eigenverantwortung.",
+      },
+      {
         href: "/skill-assessment",
         label: "Selbsteinschätzung",
         description:
           "Eine kurze Selbsteinschätzung Ihrer Erfahrung und Fitness, damit ich Sie der richtigen Expedition zuordnen und mich gut darauf vorbereiten kann.",
-      },
-      {
-        href: "/waiver",
-        label: "Haftungserklärung unterzeichnen",
-        description:
-          "Jeder Gast unterzeichnet vor dem Aufbruch eine Risikoerklärung. Bitte lesen und vervollständigen Sie sie vor Ihrer Reise.",
       },
     ],
   },
@@ -203,6 +203,8 @@ export const de: Dictionary = {
     wind: "Wind",
     avalanche: "Lawine",
     officialBulletin: "Offizieller Lagebericht — {region}",
+    noBulletin: "Kein öffentlicher Lawinenlagebericht",
+    noBulletinHint: "Verlassen Sie sich auf den Pistendienst und lokale Beratung.",
     loading: "Live-Bedingungen werden geladen…",
     noReading: "Kein Messwert verfügbar",
     unavailable: "Live-Bedingungen nicht verfügbar",
@@ -425,7 +427,7 @@ export const de: Dictionary = {
       eyebrow: "Haftungserklärung",
       title: "Risikoerklärung.",
       subtitle:
-        "Ein klares Verständnis der Risiken hält in den Bergen alle sicher. Bitte lesen und vervollständigen Sie die folgende Erklärung vor Ihrer Reise.",
+        "Diese wird erst benötigt, wenn Sie sich für eine Reise angemeldet haben. Ein klares Verständnis der Risiken hält in den Bergen alle sicher — bitte lesen und vervollständigen Sie die folgende Erklärung vor dem Aufbruch.",
       name: "Vollständiger Name der teilnehmenden Person",
       namePlaceholder: "Vollständiger amtlicher Name",
       dob: "Geburtsdatum",
@@ -445,6 +447,7 @@ export const de: Dictionary = {
         "Ich verpflichte mich, den Anweisungen und Entscheidungen des Bergführers jederzeit zu folgen.",
         "Ich bestätige, für diese Reise über eine gültige Reise- und Bergrettungsversicherung zu verfügen.",
         "Ich habe alle relevanten gesundheitlichen Beeinträchtigungen oben angegeben.",
+        "Ich anerkenne das Prinzip der EIGENVERANTWORTUNG in den Bergen und werde mich entsprechend verhalten.",
       ],
       signature: "Unterschrift (vollständigen Namen eingeben)",
       signatureHint:

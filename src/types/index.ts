@@ -78,8 +78,12 @@ export interface ConditionSite {
   /**
    * The official regional avalanche service. Avalanche danger is never
    * derived from weather data here; the card links out to the bulletin.
+   *
+   * Optional: not every range has one. Japan publishes recreational
+   * bulletins for a handful of areas only, so a site outside them carries no
+   * link rather than one to a neighbouring range's forecast.
    */
-  avalancheForecast: {
+  avalancheForecast?: {
     /** Warning service, as it names itself. */
     service: string;
     /** Forecast region, worded as that service words it. */

@@ -144,9 +144,15 @@ export async function getConditionsSummary(siteId: string): Promise<string> {
     return cached.summary;
   }
 
-  const bulletin =
-    `Avalanche danger is not included here and must be read from the official ` +
-    `bulletin: ${site.avalancheService} (${site.avalancheRegion}) ${site.avalancheUrl}`;
+  // Some areas — parts of Japan, for instance — have no public bulletin at
+  // all. Say that outright rather than interpolating `undefined`, and never
+  // substitute a neighbouring range's forecast.
+  const bulletin = site.avalancheService
+    ? `Avalanche danger is not included here and must be read from the official ` +
+      `bulletin: ${site.avalancheService} (${site.avalancheRegion}) ${site.avalancheUrl}`
+    : `Avalanche danger is not included here, and no public avalanche bulletin ` +
+      `is published for this area. Advise relying on resort patrol and local ` +
+      `guiding advice; do not offer another region's bulletin as a substitute.`;
 
   let parsed: { current: RawCurrent; elevation: number } | null = null;
   try {

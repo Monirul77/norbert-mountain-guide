@@ -8,7 +8,7 @@ const baseFields: CanonicalWaiverFields = {
   emergencyContactName: "Felix Berger",
   emergencyContactPhone: "+43 660 1234567",
   medicalPresent: true,
-  acknowledgements: [true, true, true, true],
+  acknowledgements: [true, true, true, true, true],
   acknowledgementTexts: ["a", "b", "c", "d"],
   signatureTyped: "Anna Berger",
   signedOn: "2026-10-09",

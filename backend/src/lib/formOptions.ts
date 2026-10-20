@@ -70,13 +70,18 @@ export const TECHNICAL_SKILL_LABELS = [
 ] as const;
 
 /**
- * The waiver's four acknowledgement statements, in the fixed order the
- * frontend renders them (`ack-0` through `ack-3`). See
+ * The waiver's five acknowledgement statements, in the fixed order the
+ * frontend renders them (`ack-0` through `ack-4`). See
  * `waiver.schema.ts` for the same fallback-snapshot reasoning.
+ *
+ * Append only. Each index is the legal meaning of a stored `ack-N`, and a
+ * signed record keeps its own snapshot of these texts, so reordering would
+ * silently change what an existing waiver appears to say.
  */
 export const WAIVER_ACKNOWLEDGEMENT_TEXTS = [
   "I understand that mountaineering and ski touring carry inherent risks, including injury.",
   "I agree to follow the guide's instructions and decisions at all times.",
   "I confirm I hold valid travel and mountain-rescue insurance for the trip.",
   "I have declared any relevant medical conditions above.",
+  "I acknowledge the principle of INDIVIDUAL RESPONSIBILITY when being in the mountains and I will comply accordingly.",
 ] as const;

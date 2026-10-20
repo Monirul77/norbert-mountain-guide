@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import JournalCard from "@/components/ui/JournalCard";
 import CardScroller from "@/components/ui/CardScroller";
+import LogoIcon from "@/components/ui/LogoIcon";
 import type { JournalPost } from "@/types";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
@@ -22,7 +23,11 @@ export default function Journal({ posts, locale, dict }: JournalProps) {
           {/* Left */}
           <div className="lg:w-[260px] flex-shrink-0 flex flex-col justify-between anim-fade-left">
             <div>
-              <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-5">
+              {/* The brand lockup, opening the stories column. Decorative — the
+                  header already carries the logo with a real alt — so this one
+                  is empty and screen readers skip it. */}
+              <LogoIcon alt="" widthClass="w-[210px]" />
+              <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mt-5 mb-5">
                 {t.eyebrow}
               </p>
               <h2 className="font-serif font-medium text-t-text leading-[1.1] mb-5"

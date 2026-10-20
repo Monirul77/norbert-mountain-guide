@@ -17,15 +17,32 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { conditionSites } from "../../src/data/conditions.js";
-import { credentials } from "../../src/data/credentials.js";
-import { expeditions } from "../../src/data/expeditions.js";
-import { faqItems } from "../../src/data/faq.js";
-import { difficultyLevels, guideInfoItems } from "../../src/data/guideInfo.js";
-import { journalPosts } from "../../src/data/journal.js";
-import { partners } from "../../src/data/partners.js";
-import { resources } from "../../src/data/resources.js";
-import { values } from "../../src/data/values.js";
+import { defaultLocale } from "../../src/i18n/config.js";
+import { getConditionSites } from "../../src/data/conditions.js";
+import { getCredentials } from "../../src/data/credentials.js";
+import { getExpeditions } from "../../src/data/expeditions.js";
+import { getFaqItems } from "../../src/data/faq.js";
+import { getDifficultyLevels, getGuideInfoItems } from "../../src/data/guideInfo.js";
+import { getJournalPosts } from "../../src/data/journal.js";
+import { getPartners } from "../../src/data/partners.js";
+import { getResources } from "../../src/data/resources.js";
+import { getValues } from "../../src/data/values.js";
+
+/*
+ * The site content is per-locale since the German translation landed. The
+ * chatbot answers in English, so the knowledge base is built from the default
+ * locale — the same text these modules exported before they became getters.
+ */
+const conditionSites = getConditionSites(defaultLocale);
+const credentials = getCredentials(defaultLocale);
+const expeditions = getExpeditions(defaultLocale);
+const faqItems = getFaqItems(defaultLocale);
+const difficultyLevels = getDifficultyLevels(defaultLocale);
+const guideInfoItems = getGuideInfoItems(defaultLocale);
+const journalPosts = getJournalPosts(defaultLocale);
+const partners = getPartners(defaultLocale);
+const resources = getResources(defaultLocale);
+const values = getValues(defaultLocale);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE_COPY_PATH = resolve(here, "../knowledge/site-copy.md");
@@ -101,8 +118,18 @@ function renderConditions(): string {
       [
         `### ${s.location} (tool id: \`${s.id}\`)`,
         `- Terrain: ${s.terrain}`,
-        `- Avalanche bulletin: ${s.avalancheForecast.service} — ${s.avalancheForecast.region}`,
-        `- Bulletin URL: ${s.avalancheForecast.url}`,
+        // Not every range has a public bulletin. Say so rather than omit the
+        // line, so the assistant never implies one exists.
+        ...(s.avalancheForecast
+          ? [
+              `- Avalanche bulletin: ${s.avalancheForecast.service} — ${s.avalancheForecast.region}`,
+              `- Bulletin URL: ${s.avalancheForecast.url}`,
+            ]
+          : [
+              "- Avalanche bulletin: none published for this area. Say so plainly and",
+              "  point to resort patrol and local guiding advice; never offer a",
+              "  neighbouring range's bulletin as if it covered this one.",
+            ]),
       ].join("\n"),
     ),
   ].join("\n");
@@ -215,9 +242,10 @@ export interface ChatConditionSite {
   latitude: number;
   longitude: number;
   terrain: string;
-  avalancheService: string;
-  avalancheRegion: string;
-  avalancheUrl: string;
+  /** Absent where no service publishes a bulletin for the area. */
+  avalancheService?: string;
+  avalancheRegion?: string;
+  avalancheUrl?: string;
 }
 
 export const CONDITION_SITES: readonly ChatConditionSite[] = ${JSON.stringify(
@@ -227,9 +255,11 @@ export const CONDITION_SITES: readonly ChatConditionSite[] = ${JSON.stringify(
       latitude: s.latitude,
       longitude: s.longitude,
       terrain: s.terrain,
-      avalancheService: s.avalancheForecast.service,
-      avalancheRegion: s.avalancheForecast.region,
-      avalancheUrl: s.avalancheForecast.url,
+      // Omitted entirely where there is no bulletin, so a consumer that
+      // forgets to check gets `undefined` rather than a misleading string.
+      avalancheService: s.avalancheForecast?.service,
+      avalancheRegion: s.avalancheForecast?.region,
+      avalancheUrl: s.avalancheForecast?.url,
     })),
     null,
     2,

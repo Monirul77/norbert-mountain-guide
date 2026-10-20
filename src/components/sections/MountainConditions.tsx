@@ -84,6 +84,14 @@ function StatRow({ icon, label, children }: {
 /** The avalanche block is identical in every state: it is editorial, not fetched. */
 function AvalancheRow({ site, t }: { site: ConditionSite; t: ConditionsText }) {
   const { avalancheForecast: forecast } = site;
+  if (!forecast) {
+    return (
+      <StatRow icon={<AlertTriangle size={14} strokeWidth={1.5} />} label={t.avalanche}>
+        <p className="font-sans text-[13px] text-white/80">{t.noBulletin}</p>
+        <p className="font-sans text-[11px] text-white/35 mt-0.5">{t.noBulletinHint}</p>
+      </StatRow>
+    );
+  }
   return (
     <StatRow icon={<AlertTriangle size={14} strokeWidth={1.5} />} label={t.avalanche}>
       <a

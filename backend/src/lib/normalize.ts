@@ -4,7 +4,7 @@
  * The frontend's form controls use the DOM `id` as the submitted field name
  * (see frontend/src/components/forms/Fields.tsx), so the wire contract is
  * exactly the DOM ids: hyphenated names like `ec-name`, and indexed names
- * like `ack-0`..`ack-3` for a fixed-length list of checkboxes. We keep that
+ * like `ack-0`..`ack-4` for a fixed-length list of checkboxes. We keep that
  * contract on the wire — renaming it would touch markup and risk breaking
  * `htmlFor`/`id` pairs — and normalize only at the boundary, after
  * validation, into the camelCase domain shape the database expects.
@@ -31,7 +31,7 @@ export const checkboxField = z.preprocess((value) => {
 /**
  * Collects a fixed-length run of indexed wire fields (`${prefix}-0` through
  * `${prefix}-(count-1)`) into a positional boolean array. Used for the
- * waiver's `ack-0..3` acknowledgements and the skill assessment's
+ * waiver's `ack-0..4` acknowledgements and the skill assessment's
  * `skill-0..4` technical-skill checkboxes.
  *
  * The frontend renders these in a fixed, known order (see the `.map` calls in
