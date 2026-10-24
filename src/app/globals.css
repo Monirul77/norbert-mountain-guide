@@ -74,6 +74,15 @@ html.night .bg-t-dark2 { background-color: #0e1826; }
 html.night .text-t-text  { color: #cdd6e3; }
 html.night .text-t-muted { color: #74819a; }
 
+/* Opacity-modified variants (e.g. `text-t-text/80`) compile to their own
+ * class and inherit none of the override above, so each one used in the
+ * app needs its own night-mode rule — otherwise it keeps the light-mode
+ * color and goes near-invisible on a dark background. */
+html.night .text-t-text\/80  { color: rgba(205, 214, 227, 0.8); }
+html.night .text-t-text\/85  { color: rgba(205, 214, 227, 0.85); }
+html.night .text-t-muted\/60 { color: rgba(116, 129, 154, 0.6); }
+html.night .text-t-muted\/70 { color: rgba(116, 129, 154, 0.7); }
+
 /* Borders */
 html.night .border-t-border  { border-color: #26334a; }
 html.night .border-t-border2 { border-color: #1f2c42; }

@@ -319,6 +319,7 @@ export const de: Dictionary = {
       locationLine: "Zuhause in den Alpen. Weltweit unterwegs.",
       pending:
         "Vollständiger Firmenname, Geschäftsanschrift, Umsatzsteuer-Identifikationsnummer und zuständige Aufsichtsbehörde werden vor dem Launch hier aufgeführt.",
+      termsHeading: "Allgemeine Geschäftsbedingungen",
     },
     privacy: {
       eyebrow: "Rechtliches",

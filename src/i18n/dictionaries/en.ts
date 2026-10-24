@@ -332,6 +332,7 @@ export const en = {
       locationLine: "Based in the Alps. Guiding worldwide.",
       pending:
         "Full business name, registered address, VAT identification and professional supervisory authority will be listed here before launch.",
+      termsHeading: "General Terms and Conditions",
     },
     privacy: {
       eyebrow: "Legal",
