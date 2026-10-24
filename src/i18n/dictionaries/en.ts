@@ -33,6 +33,7 @@ export const en = {
     },
     imprint: { title: "Imprint — Norbert Mountain Guide" },
     privacy: { title: "Privacy Policy — Norbert Mountain Guide" },
+    equipment: { title: "Equipment List — Norbert Mountain Guide" },
   },
 
   /* ── Shared chrome ─────────────────────────────────────────────── */
@@ -175,6 +176,12 @@ export const en = {
         label: "Skill Assessment",
         description:
           "A short self-assessment of your experience and fitness, so I can match you to the right expedition and prepare properly for it.",
+      },
+      {
+        href: "/equipment",
+        label: "View Equipment List",
+        description:
+          "The full gear checklist for ski touring and ski mountaineering, including what's mandatory, what's recommended, and what can be rented.",
       },
     ],
   },
@@ -333,6 +340,11 @@ export const en = {
       pending:
         "Full business name, registered address, VAT identification and professional supervisory authority will be listed here before launch.",
       termsHeading: "General Terms and Conditions",
+    },
+    equipment: {
+      eyebrow: "Preparation",
+      title: "Equipment List",
+      subtitle: "What to bring, and what's provided.",
     },
     privacy: {
       eyebrow: "Legal",

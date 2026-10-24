@@ -80,6 +80,7 @@ html.night .text-t-muted { color: #74819a; }
  * color and goes near-invisible on a dark background. */
 html.night .text-t-text\/80  { color: rgba(205, 214, 227, 0.8); }
 html.night .text-t-text\/85  { color: rgba(205, 214, 227, 0.85); }
+html.night .text-t-muted\/40 { color: rgba(116, 129, 154, 0.4); }
 html.night .text-t-muted\/60 { color: rgba(116, 129, 154, 0.6); }
 html.night .text-t-muted\/70 { color: rgba(116, 129, 154, 0.7); }
 

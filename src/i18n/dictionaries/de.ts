@@ -35,6 +35,7 @@ export const de: Dictionary = {
     },
     imprint: { title: "Impressum — Norbert Bergführer" },
     privacy: { title: "Datenschutzerklärung — Norbert Bergführer" },
+    equipment: { title: "Ausrüstungsliste — Norbert Bergführer" },
   },
 
   /* ── Shared chrome ─────────────────────────────────────────────── */
@@ -172,6 +173,12 @@ export const de: Dictionary = {
         label: "Selbsteinschätzung",
         description:
           "Eine kurze Selbsteinschätzung Ihrer Erfahrung und Fitness, damit ich Sie der richtigen Expedition zuordnen und mich gut darauf vorbereiten kann.",
+      },
+      {
+        href: "/equipment",
+        label: "Ausrüstungsliste ansehen",
+        description:
+          "Die vollständige Ausrüstungscheckliste für Skitour und Skihochtour — was zwingend notwendig ist, was empfohlen wird und was man leihen kann.",
       },
     ],
   },
@@ -320,6 +327,11 @@ export const de: Dictionary = {
       pending:
         "Vollständiger Firmenname, Geschäftsanschrift, Umsatzsteuer-Identifikationsnummer und zuständige Aufsichtsbehörde werden vor dem Launch hier aufgeführt.",
       termsHeading: "Allgemeine Geschäftsbedingungen",
+    },
+    equipment: {
+      eyebrow: "Vorbereitung",
+      title: "Ausrüstungsliste",
+      subtitle: "Was Sie mitbringen und was gestellt wird.",
     },
     privacy: {
       eyebrow: "Rechtliches",

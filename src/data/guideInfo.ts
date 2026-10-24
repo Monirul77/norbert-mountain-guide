@@ -36,20 +36,6 @@ const guideInfoEn: GuideInfoItem[] = [
     body:
       "Certifications are kept current every season — avalanche refreshers, wilderness first-aid recertification, and ongoing technical training. The mountains change constantly, and so does the preparation for them.",
   },
-  {
-    id: "standard-gear-list",
-    icon: "backpack",
-    title: "Standard Gear List",
-    body:
-      "A core equipment list is shared before every expedition and tailored to the route. A typical winter kit includes:",
-    items: [
-      "Mountaineering boots & crampons",
-      "Ice axe, harness and helmet",
-      "Avalanche transceiver, probe and shovel",
-      "Layered technical clothing and shell",
-      "Headlamp, gloves and eye protection",
-    ],
-  },
 ];
 
 const guideInfoDe: GuideInfoItem[] = [
@@ -73,20 +59,6 @@ const guideInfoDe: GuideInfoItem[] = [
     title: "Laufende Weiterbildung",
     body:
       "Die Zertifizierungen werden jede Saison aktuell gehalten — Lawinenauffrischungen, Rezertifizierung in Erster Hilfe in der Wildnis und fortlaufendes technisches Training. Die Berge verändern sich ständig, und so auch die Vorbereitung auf sie.",
-  },
-  {
-    id: "standard-gear-list",
-    icon: "backpack",
-    title: "Standard-Ausrüstungsliste",
-    body:
-      "Vor jeder Expedition wird eine Grundausrüstungsliste geteilt und auf die Route abgestimmt. Eine typische Winterausrüstung umfasst:",
-    items: [
-      "Bergschuhe und Steigeisen",
-      "Eispickel, Gurt und Helm",
-      "LVS-Gerät, Sonde und Schaufel",
-      "Technische Bekleidung im Lagenprinzip und Hardshell",
-      "Stirnlampe, Handschuhe und Augenschutz",
-    ],
   },
 ];
 
