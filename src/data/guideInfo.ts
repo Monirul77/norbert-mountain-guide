@@ -95,19 +95,19 @@ const difficultyEn: DifficultyLevel[] = [
     id: "easy",
     label: "Easy",
     description:
-      "Gentle terrain and moderate days. Suitable for motivated beginners with a solid base of fitness.",
+      "Tour up to 30° steepness and approx. 800 m of ascent; solid skiing ability with basic turns required.",
   },
   {
     id: "moderate",
     label: "Moderate",
     description:
-      "Sustained days on varied terrain. Prior alpine experience and good conditioning are recommended.",
+      "Tour up to 35° steepness and approx. 1,000 m of ascent; good fitness, solid skiing ability in all snow conditions and reliable kick-turn technique.",
   },
   {
     id: "advanced",
     label: "Advanced",
     description:
-      "Committing terrain, long days and technical sections. Strong experience and high fitness required.",
+      "Tour over 35° steepness and more than 1,000 m of ascent, short sections up to 40° possible; good fitness, reliable kick-turn technique, confident descent technique in all snow conditions.",
   },
 ];
 
@@ -116,19 +116,19 @@ const difficultyDe: DifficultyLevel[] = [
     id: "easy",
     label: "Easy",
     description:
-      "Sanftes Gelände und moderate Tage. Geeignet für motivierte Einsteiger mit solider Grundfitness.",
+      "Tour bis 30° Neigung und ca. 800 Hm, solides Fahrkönnen mit Grundschwüngen vorausgesetzt.",
   },
   {
     id: "moderate",
     label: "Moderate",
     description:
-      "Lange Tage in abwechslungsreichem Gelände. Alpine Vorerfahrung und gute Kondition werden empfohlen.",
+      "Tour bis 35° Neigung und ca. 1000 Hm, gute Kondition, solides Fahrkönnen bei allen Schneearten und sichere Spitzkehrentechnik.",
   },
   {
     id: "advanced",
     label: "Advanced",
     description:
-      "Ernstes Gelände, lange Tage und technische Passagen. Viel Erfahrung und hohe Fitness erforderlich.",
+      "Tour über 35° Neigung und mehr als 1000 Hm, kurze Passagen bis 40° Neigung möglich, gute Kondition, sichere Spitzkehrentechnik, sichere Abfahrtstechnik bei allen Schneearten.",
   },
 ];
 
