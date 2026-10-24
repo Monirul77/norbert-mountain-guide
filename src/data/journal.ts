@@ -22,6 +22,8 @@ const en: JournalPost[] = [
     excerpt: "What the mountains taught me about being still.",
     date: "Apr 22, 2024",
     readTime: 5,
+    image: "/images/LOF1.jpg",
+    alt: "",
     gradient: "from-[#16263c] via-[#22374f] to-[#101c2e]",
     body: [
       "We left the hut before first light, headlamps carving small circles into a world that had gone completely quiet. There is a particular silence up high in early spring — not empty, but full. The snow holds sound the way still water holds a reflection.",
@@ -38,6 +40,8 @@ const en: JournalPost[] = [
     excerpt: "Sometimes the journey teaches more than the summit.",
     date: "Mar 18, 2024",
     readTime: 4,
+    image: "/images/LOF2.jpg",
+    alt: "",
     gradient: "from-[#1e2a3e] via-[#2c3c52] to-[#141f30]",
     body: [
       "The forecast turned on us two days into the trip. A warm front pushed in, the avalanche bulletin climbed a grade, and the summit we had planned for slipped quietly off the table.",
@@ -54,6 +58,8 @@ const en: JournalPost[] = [
     excerpt: "Why these simple moments are the richest.",
     date: "Feb 10, 2024",
     readTime: 6,
+    image: "/images/LOF4.jpg",
+    alt: "",
     gradient: "from-[#1a2140] via-[#252d54] to-[#111629]",
     body: [
       "A winter bivouac is never about comfort. It is about the hour after dinner, when the stoves go quiet and the sky opens up so wide it feels like standing at the edge of something.",
@@ -89,6 +95,8 @@ const de: JournalPost[] = [
     excerpt: "Was mich die Berge über das Stillsein gelehrt haben.",
     date: "22. Apr. 2024",
     readTime: 5,
+    image: "/images/LOF1.jpg",
+    alt: "",
     gradient: "from-[#16263c] via-[#22374f] to-[#101c2e]",
     body: [
       "Wir verließen die Hütte vor dem ersten Licht, die Stirnlampen schnitten kleine Kreise in eine Welt, die völlig verstummt war. Im Frühjahr herrscht dort oben eine besondere Stille — nicht leer, sondern voll. Der Schnee hält den Klang, wie stilles Wasser ein Spiegelbild hält.",
@@ -105,6 +113,8 @@ const de: JournalPost[] = [
     excerpt: "Manchmal lehrt der Weg mehr als der Gipfel.",
     date: "18. März 2024",
     readTime: 4,
+    image: "/images/LOF2.jpg",
+    alt: "",
     gradient: "from-[#1e2a3e] via-[#2c3c52] to-[#141f30]",
     body: [
       "Zwei Tage nach dem Aufbruch drehte die Prognose. Eine Warmfront zog auf, der Lawinenlagebericht stieg um eine Stufe, und der geplante Gipfel verschwand still von der Liste.",
@@ -121,6 +131,8 @@ const de: JournalPost[] = [
     excerpt: "Warum gerade die einfachen Momente die reichsten sind.",
     date: "10. Feb. 2024",
     readTime: 6,
+    image: "/images/LOF4.jpg",
+    alt: "",
     gradient: "from-[#1a2140] via-[#252d54] to-[#111629]",
     body: [
       "Bei einem Winterbiwak geht es nie um Komfort. Es geht um die Stunde nach dem Essen, wenn die Kocher verstummen und sich der Himmel so weit öffnet, dass man am Rand von etwas zu stehen glaubt.",

@@ -31,6 +31,9 @@ export interface JournalPost {
   excerpt: string;
   date: string;
   readTime: number;
+  /** Cover photograph. Omitted until one is supplied; `gradient` stands in. */
+  image?: string;
+  alt?: string;
   gradient: string;
   /** Full sample story body — paragraphs. Placeholder until real posts are supplied. */
   body: string[];

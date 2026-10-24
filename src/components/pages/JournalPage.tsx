@@ -1,3 +1,4 @@
+import Image from "next/image";
 import PageShell from "@/components/layout/PageShell";
 import { getJournalPosts } from "@/data/journal";
 import { format, getDictionary } from "@/i18n";
@@ -19,8 +20,18 @@ export default function JournalPage({ locale }: { locale: Locale }) {
       <div className="flex flex-col gap-16">
         {getJournalPosts(locale).map((post) => (
           <article key={post.id}>
-            {/* Cover — gradient placeholder until real photography is provided */}
-            <div className={`relative h-[200px] bg-gradient-to-br ${post.gradient} mb-6`}>
+            {/* Cover photograph, or gradient placeholder until one is supplied */}
+            <div className={`relative h-[200px] overflow-hidden ${post.image ? "" : `bg-gradient-to-br ${post.gradient}`} mb-6`}>
+              {post.image && (
+                <Image
+                  src={post.image}
+                  alt={post.alt ?? ""}
+                  fill
+                  loading="lazy"
+                  className="object-cover object-center"
+                  sizes="760px"
+                />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
               <span className="absolute bottom-4 left-4 bg-black/60 text-t-accent text-[9px] tracking-[0.16em] uppercase font-sans px-3 py-1">
                 {post.tag}

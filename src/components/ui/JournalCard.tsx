@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { JournalPost } from "@/types";
 import { format, type Dictionary } from "@/i18n";
 
@@ -9,10 +10,20 @@ interface JournalCardProps {
 export default function JournalCard({ post, dict }: JournalCardProps) {
   return (
     <div className="journal-card flex-shrink-0 w-[248px] bg-t-card overflow-hidden cursor-pointer group shadow-sm">
-      {/* Gradient image area */}
+      {/* Cover image, or gradient placeholder until one is supplied */}
       <div
-        className={`relative h-[162px] overflow-hidden bg-gradient-to-br ${post.gradient} transition-transform duration-500 ease-out group-hover:scale-[1.04]`}
+        className={`relative h-[162px] overflow-hidden ${post.image ? "" : `bg-gradient-to-br ${post.gradient}`} transition-transform duration-500 ease-out group-hover:scale-[1.04]`}
       >
+        {post.image && (
+          <Image
+            src={post.image}
+            alt={post.alt ?? ""}
+            fill
+            loading="lazy"
+            className="object-cover object-center"
+            sizes="248px"
+          />
+        )}
         {/* Vignette */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
 
