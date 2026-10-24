@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import ExpeditionCard from "@/components/ui/ExpeditionCard";
 import CardScroller from "@/components/ui/CardScroller";
 import type { Expedition } from "@/types";
-import { localePath, type Locale } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
 
 interface ExpeditionsProps {
@@ -12,7 +10,7 @@ interface ExpeditionsProps {
   dict: Dictionary;
 }
 
-export default function Expeditions({ expeditions, locale, dict }: ExpeditionsProps) {
+export default function Expeditions({ expeditions, dict }: ExpeditionsProps) {
   const t = dict.expeditions;
 
   return (
@@ -34,14 +32,6 @@ export default function Expeditions({ expeditions, locale, dict }: ExpeditionsPr
                 {t.body}
               </p>
             </div>
-
-            <Link
-              href={localePath(locale, "/expeditions")}
-              className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.16em] uppercase text-t-text hover:text-t-accent transition-colors duration-200 group"
-            >
-              {t.exploreAll}
-              <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform duration-200" />
-            </Link>
           </div>
 
           {/* Cards */}
