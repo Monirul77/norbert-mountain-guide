@@ -4,7 +4,7 @@
  * Produced by scripts/build-knowledge.ts from src/data/*.ts and
  * knowledge/site-copy.md. Run `npm run build:knowledge` to regenerate.
  *
- * Source hash: ba68c5511cb84284
+ * Source hash: ddc5c74f9bb4c35f
  */
 
 /** The full site content, injected verbatim into the chat system prompt. */
@@ -56,8 +56,9 @@ Two forms are surfaced from the Preparation section of the homepage:
 | \`/\` | Homepage — all sections below in one scroll |
 | \`/expeditions\` | The full expedition list |
 | \`/journal\` | Trip write-ups and lessons from the field |
+| \`/contact\` | **Get in touch.** A short "what's this about?" selector routes a trip enquiry or post-trip feedback |
 | \`/register\` | **Booking enquiry.** The main way to start a conversation about a trip |
-| \`/feedback\` | Post-trip feedback, and general contact |
+| \`/feedback\` | Post-trip feedback |
 | \`/skill-assessment\` | Self-assessment of ability and fitness |
 | \`/waiver\` | Liability waiver / acknowledgement of risk |
 | \`/privacy\` | Privacy policy |
@@ -82,9 +83,9 @@ site genuinely has no answer for them. Say so plainly and point to \`/register\`
   oversight. Say "not published yet" — never estimate from the dates.
 - **No availability or remaining-places information** exists. Never say a trip
   is available, full, or filling up.
-- **The email address shown in the site footer is a placeholder**
+- **The email address shown in the site footer and beside the enquiry form is a placeholder**
   (\`hello@example.com\`) and is not a working address. Never give it out.
-  Direct people to \`/register\` or \`/feedback\` instead.
+  Direct people to \`/contact\` or \`/register\` instead.
 - **No phone number, WhatsApp number or physical address** is published.
 - The journal entries, the privacy policy and the imprint are **placeholder
   sample content**. Never quote them as statement of policy, and never treat a
@@ -146,9 +147,9 @@ enquiry; two are dated 2027 events.
 
 The site grades expeditions on three levels:
 
-- **Easy** — Gentle terrain and moderate days. Suitable for motivated beginners with a solid base of fitness.
-- **Moderate** — Sustained days on varied terrain. Prior alpine experience and good conditioning are recommended.
-- **Advanced** — Committing terrain, long days and technical sections. Strong experience and high fitness required.
+- **Easy** — Tour up to 30° steepness and approx. 800 m of ascent; solid skiing ability with basic turns required.
+- **Moderate** — Tour up to 35° steepness and approx. 1,000 m of ascent; good fitness, solid skiing ability in all snow conditions and reliable kick-turn technique.
+- **Advanced** — Tour over 35° steepness and more than 1,000 m of ascent, short sections up to 40° possible; good fitness, reliable kick-turn technique, confident descent technique in all snow conditions.
 
 ## Guide information and preparation
 
@@ -160,14 +161,6 @@ Each trip follows a documented emergency and evacuation plan. Every day begins w
 
 ### Continued Training
 Certifications are kept current every season — avalanche refreshers, wilderness first-aid recertification, and ongoing technical training. The mountains change constantly, and so does the preparation for them.
-
-### Standard Gear List
-A core equipment list is shared before every expedition and tailored to the route. A typical winter kit includes:
-  - Mountaineering boots & crampons
-  - Ice axe, harness and helmet
-  - Avalanche transceiver, probe and shovel
-  - Layered technical clothing and shell
-  - Headlamp, gloves and eye protection
 
 ## Frequently asked questions
 
@@ -305,10 +298,14 @@ what they currently say.
 - **Magic Mountain Lodge** — Remote alpine lodge and logistical base for ski touring expeditions in the high mountains. https://www.magicmountainlodge.no
 - **Peak Performance** — Technical performance clothing engineered for skiing and high-altitude conditions. https://www.peakperformance.com
 - **Petzl** — Headlamps, helmets, and vertical equipment for safe progression in mountain terrain. https://www.petzl.com
+
+## Guest quotes
+
+No guest testimonials have been published on the site. Never invent a guest quote or attribution. When real quotes are supplied they appear beside the enquiry form.
 `;
 
 /** Short digest of the source content, asserted by the freshness test. */
-export const KNOWLEDGE_HASH = "ba68c5511cb84284";
+export const KNOWLEDGE_HASH = "ddc5c74f9bb4c35f";
 
 /**
  * The conditions areas, as structured data for the get_mountain_conditions

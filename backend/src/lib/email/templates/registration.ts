@@ -61,7 +61,7 @@ export function renderRegistrationUserConfirmation(
   const text =
     `Hello ${data.name},\n\n` +
     `Thank you for your registration enquiry${data.expedition ? ` for ${data.expedition}` : ""}. ` +
-    `Norbert reads every enquiry personally and will reply within a few days.\n\n` +
+    `Norbert reads every enquiry personally and usually replies within 48 hours.\n\n` +
     `Here is what you sent us:\n\n` +
     textRow("Expedition", data.expedition) +
     textRow("Preferred dates", data.preferredDates) +
@@ -74,7 +74,7 @@ export function renderRegistrationUserConfirmation(
   const html = renderLayout(
     subject,
     `<p style="margin:0 0 16px;">Hello ${escapeHtml(data.name)},</p>` +
-      `<p style="margin:0 0 16px;">Thank you for your registration enquiry${data.expedition ? ` for ${escapeHtml(data.expedition)}` : ""}. Norbert reads every enquiry personally and will reply within a few days.</p>` +
+      `<p style="margin:0 0 16px;">Thank you for your registration enquiry${data.expedition ? ` for ${escapeHtml(data.expedition)}` : ""}. Norbert reads every enquiry personally and usually replies within 48 hours.</p>` +
       `<p style="margin:0 0 8px;">Here is what you sent us:</p>` +
       htmlRow("Expedition", data.expedition) +
       htmlRow("Preferred dates", data.preferredDates) +

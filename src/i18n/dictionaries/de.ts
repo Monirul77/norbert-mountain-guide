@@ -36,6 +36,11 @@ export const de: Dictionary = {
     imprint: { title: "Impressum — Norbert Bergführer" },
     privacy: { title: "Datenschutzerklärung — Norbert Bergführer" },
     equipment: { title: "Ausrüstungsliste — Norbert Bergführer" },
+    contact: {
+      title: "Kontakt — Norbert Bergführer",
+      description:
+        "Fragen Sie nach einer Reise oder hinterlassen Sie Feedback zu einer gemeinsamen Tour. Ich antworte in der Regel innerhalb von 48 Stunden.",
+    },
   },
 
   /* ── Shared chrome ─────────────────────────────────────────────── */
@@ -359,11 +364,24 @@ export const de: Dictionary = {
         "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     },
 
+    contact: {
+      eyebrow: "Kontakt",
+      title: "Schreiben Sie mir.",
+      subtitle:
+        "Eine Reise, die Sie planen — oder eine Rückmeldung nach einer gemeinsamen Tour. Ich antworte in der Regel innerhalb von 48 Stunden.",
+      intentLabel: "Worum geht es?",
+      intentEnquiry: "Eine Reise, die ich plane",
+      intentFeedback: "Feedback zu einer vergangenen Reise",
+      writeDirectly: "Direkt schreiben",
+      replyPromise: "Ich antworte in der Regel innerhalb von 48 Stunden.",
+      quotesHeading: "Stimmen früherer Gäste",
+    },
+
     register: {
       eyebrow: "Anmeldung",
       title: "Sichern Sie sich Ihren Platz.",
       subtitle:
-        "Erzählen Sie mir ein wenig über sich und über die Reise, die Ihnen vorschwebt. Ich lese jede Anfrage persönlich und antworte innerhalb weniger Tage.",
+        "Erzählen Sie mir ein wenig über sich und über die Reise, die Ihnen vorschwebt. Ich antworte in der Regel innerhalb von 48 Stunden.",
       name: "Vollständiger Name",
       namePlaceholder: "Ihr Name",
       email: "E-Mail",

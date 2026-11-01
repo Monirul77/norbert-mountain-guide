@@ -34,6 +34,11 @@ export const en = {
     imprint: { title: "Imprint — Norbert Mountain Guide" },
     privacy: { title: "Privacy Policy — Norbert Mountain Guide" },
     equipment: { title: "Equipment List — Norbert Mountain Guide" },
+    contact: {
+      title: "Get in touch — Norbert Mountain Guide",
+      description:
+        "Ask about a trip or share feedback from one we already took. I usually reply within 48 hours.",
+    },
   },
 
   /* ── Shared chrome ─────────────────────────────────────────────── */
@@ -371,11 +376,24 @@ export const en = {
       unknownError: "Something went wrong. Please try again.",
     },
 
+    contact: {
+      eyebrow: "Contact",
+      title: "Get in touch.",
+      subtitle:
+        "A trip you have in mind, or a word after one we shared. I usually reply within 48 hours.",
+      intentLabel: "What's this about?",
+      intentEnquiry: "A trip I'm considering",
+      intentFeedback: "Feedback from a past trip",
+      writeDirectly: "Write directly",
+      replyPromise: "I usually reply within 48 hours.",
+      quotesHeading: "From past guests",
+    },
+
     register: {
       eyebrow: "Registration",
       title: "Reserve your place.",
       subtitle:
-        "Tell me a little about you and the journey you have in mind. I read every enquiry personally and reply within a few days.",
+        "Tell me a little about you and the journey you have in mind. I usually reply within 48 hours.",
       name: "Full name",
       namePlaceholder: "Your name",
       email: "Email",

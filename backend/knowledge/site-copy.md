@@ -52,8 +52,9 @@ Two forms are surfaced from the Preparation section of the homepage:
 | `/` | Homepage — all sections below in one scroll |
 | `/expeditions` | The full expedition list |
 | `/journal` | Trip write-ups and lessons from the field |
+| `/contact` | **Get in touch.** A short "what's this about?" selector routes a trip enquiry or post-trip feedback |
 | `/register` | **Booking enquiry.** The main way to start a conversation about a trip |
-| `/feedback` | Post-trip feedback, and general contact |
+| `/feedback` | Post-trip feedback |
 | `/skill-assessment` | Self-assessment of ability and fitness |
 | `/waiver` | Liability waiver / acknowledgement of risk |
 | `/privacy` | Privacy policy |
@@ -78,9 +79,9 @@ site genuinely has no answer for them. Say so plainly and point to `/register`.
   oversight. Say "not published yet" — never estimate from the dates.
 - **No availability or remaining-places information** exists. Never say a trip
   is available, full, or filling up.
-- **The email address shown in the site footer is a placeholder**
+- **The email address shown in the site footer and beside the enquiry form is a placeholder**
   (`hello@example.com`) and is not a working address. Never give it out.
-  Direct people to `/register` or `/feedback` instead.
+  Direct people to `/contact` or `/register` instead.
 - **No phone number, WhatsApp number or physical address** is published.
 - The journal entries, the privacy policy and the imprint are **placeholder
   sample content**. Never quote them as statement of policy, and never treat a

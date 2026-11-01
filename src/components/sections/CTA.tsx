@@ -38,7 +38,7 @@ export default function CTA({ locale, dict }: CTAProps) {
             <ArrowRight size={13} />
           </Button>
 
-          <Button variant="outline" size="lg" href={localePath(locale, "/feedback")}>
+          <Button variant="outline" size="lg" href={localePath(locale, "/contact")}>
             {t.getInTouch}
             <MessageCircle size={13} />
           </Button>

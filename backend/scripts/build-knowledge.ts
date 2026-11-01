@@ -26,6 +26,7 @@ import { getDifficultyLevels, getGuideInfoItems } from "../../src/data/guideInfo
 import { getJournalPosts } from "../../src/data/journal.js";
 import { getPartners } from "../../src/data/partners.js";
 import { getResources } from "../../src/data/resources.js";
+import { getGuestQuotes } from "../../src/data/testimonials.js";
 import { getValues } from "../../src/data/values.js";
 
 /*
@@ -42,6 +43,7 @@ const guideInfoItems = getGuideInfoItems(defaultLocale);
 const journalPosts = getJournalPosts(defaultLocale);
 const partners = getPartners(defaultLocale);
 const resources = getResources(defaultLocale);
+const guestQuotes = getGuestQuotes(defaultLocale);
 const values = getValues(defaultLocale);
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -172,6 +174,23 @@ function renderPartners(): string {
   return partners.map((p) => `- **${p.name}** — ${p.description} ${p.url}`).join("\n");
 }
 
+function renderGuestQuotes(): string {
+  if (guestQuotes.length === 0) {
+    return [
+      "No guest testimonials have been published on the site. Never invent a",
+      "guest quote or attribution. When real quotes are supplied they appear",
+      "beside the enquiry form.",
+    ].join(" ");
+  }
+
+  return [
+    "These quotes appear beside the enquiry form. Cite them as written; do not",
+    "invent further testimonials.",
+    "",
+    ...guestQuotes.map((q) => `- "${q.quote}" — ${q.attribution}`),
+  ].join("\n");
+}
+
 function buildKnowledgeBase(): string {
   const siteCopy = stripHtmlComments(readFileSync(SITE_COPY_PATH, "utf8"));
 
@@ -194,6 +213,7 @@ function buildKnowledgeBase(): string {
     section("Values", renderValues()),
     section("Useful external resources", renderResources()),
     section("Partners", renderPartners()),
+    section("Guest quotes", renderGuestQuotes()),
   ].join("\n");
 }
 

@@ -22,6 +22,7 @@ const SITE_ROUTES = [
   "/expeditions",
   "/journal",
   "/register",
+  "/contact",
   "/feedback",
   "/skill-assessment",
   "/waiver",

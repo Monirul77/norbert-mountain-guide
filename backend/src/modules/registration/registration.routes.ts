@@ -21,7 +21,7 @@ import { getUserAgent, successEnvelope, summarizeEmailFailures } from "../../lib
 import { registrationWireSchema, toRegistrationDomain } from "./registration.schema.js";
 
 const SUCCESS_MESSAGE =
-  "Thank you — your registration has been received. Norbert reads every enquiry personally and replies within a few days.";
+  "Thank you — your registration has been received. Norbert reads every enquiry personally and usually replies within 48 hours.";
 
 export function registerRegistrationRoutes(app: FastifyInstance): void {
   app.post(

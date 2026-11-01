@@ -158,3 +158,17 @@ export interface DifficultyLevel {
   label: "Easy" | "Moderate" | "Advanced";
   description: string;
 }
+
+/**
+ * A past-guest quote shown beside the enquiry form.
+ *
+ * Only quotes Norbert has supplied, with the attribution the guest agreed
+ * to. Invented names or wording do not belong here — the enquiry page
+ * hides the block when the list is empty.
+ */
+export interface GuestQuote {
+  id: string;
+  quote: string;
+  /** Guest name and trip, as supplied. */
+  attribution: string;
+}

@@ -1,4 +1,5 @@
 import Logo from "@/components/ui/Logo";
+import { CONTACT_EMAIL } from "@/data/contact";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
 
@@ -50,7 +51,7 @@ export default function Footer({ locale, dict }: FooterProps) {
           <div className="flex items-center gap-6">
             {[
               { label: dict.footer.instagram, href: localePath(locale, "/#connect"), icon: <InstagramIcon /> },
-              { label: dict.footer.email,     href: "mailto:hello@example.com",      icon: <MailIcon /> },
+              { label: dict.footer.email,     href: `mailto:${CONTACT_EMAIL}`,       icon: <MailIcon /> },
               { label: dict.footer.whatsapp,  href: localePath(locale, "/#connect"), icon: <WhatsAppIcon /> },
             ].map((s) => (
               <a
