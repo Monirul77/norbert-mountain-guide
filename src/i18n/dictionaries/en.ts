@@ -203,6 +203,12 @@ export const en = {
     scrollerLabelBack: "Previous posts",
     /** `{minutes}` is replaced with the estimated reading time. */
     readTime: "{minutes} min read",
+    backToJournal: "Back to Journal",
+    /** `{name}` is the author's byline. */
+    writtenBy: "Written by {name}",
+    sampleNote: "Sample entry — real stories will take their place.",
+    readStory: "Read the story",
+    relatedJourney: "See the journey",
   },
 
   /* ── Mountain conditions ───────────────────────────────────────── */
@@ -326,13 +332,19 @@ export const en = {
       eyebrow: "Expeditions",
       title: "Journeys with purpose.",
       subtitle:
-        "A growing collection of guided journeys. More expeditions and full trip details will be added here — for now, these are a taste of where we go.",
+        "A growing collection of guided journeys. Open a card for the report — facts first, then the days.",
+      backToExpeditions: "Back to Expeditions",
+      factsHeading: "At a glance",
+      sampleNote:
+        "Sample journey report — the layout is real; the days will be written when the guide supplies them.",
+      enquire: "Enquire about this journey",
+      relatedStory: "Read the trip notes",
     },
     journal: {
       eyebrow: "Journal",
       title: "Stories from the mountains.",
       subtitle:
-        "Trip memos, lessons and quiet reflections. These are sample entries for now — real stories will take their place.",
+        "Trip memos, lessons and quiet reflections from the weeks we spend together.",
     },
     imprint: {
       eyebrow: "Legal",

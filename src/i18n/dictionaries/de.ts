@@ -199,6 +199,11 @@ export const de: Dictionary = {
     scrollerLabel: "Weitere Beiträge",
     scrollerLabelBack: "Vorherige Beiträge",
     readTime: "{minutes} Min. Lesezeit",
+    backToJournal: "Zurück zum Journal",
+    writtenBy: "Aufgezeichnet von {name}",
+    sampleNote: "Beispieleintrag — echte Geschichten nehmen ihren Platz ein.",
+    readStory: "Geschichte lesen",
+    relatedJourney: "Zur Reise",
   },
 
   /* ── Mountain conditions ───────────────────────────────────────── */
@@ -313,13 +318,19 @@ export const de: Dictionary = {
       eyebrow: "Expeditionen",
       title: "Reisen mit Sinn.",
       subtitle:
-        "Eine wachsende Sammlung geführter Reisen. Weitere Expeditionen und vollständige Reisedetails folgen hier — vorerst sind dies Eindrücke davon, wohin es geht.",
+        "Eine wachsende Sammlung geführter Reisen. Eine Karte öffnet den Bericht — zuerst die Fakten, dann die Tage.",
+      backToExpeditions: "Zurück zu den Expeditionen",
+      factsHeading: "Auf einen Blick",
+      sampleNote:
+        "Beispiel-Reisebericht — das Layout ist echt; die Tage werden geschrieben, wenn der Guide sie liefert.",
+      enquire: "Diese Reise anfragen",
+      relatedStory: "Die Tourennotizen lesen",
     },
     journal: {
       eyebrow: "Journal",
       title: "Geschichten aus den Bergen.",
       subtitle:
-        "Tourennotizen, Lektionen und stille Gedanken. Vorerst sind dies Beispieleinträge — echte Geschichten nehmen ihren Platz ein.",
+        "Tourennotizen, Lektionen und stille Gedanken aus den gemeinsamen Wochen.",
     },
     imprint: {
       eyebrow: "Rechtliches",

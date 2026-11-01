@@ -2,7 +2,7 @@ import PageShell from "@/components/layout/PageShell";
 import ExpeditionCard from "@/components/ui/ExpeditionCard";
 import { getExpeditions } from "@/data/expeditions";
 import { getDictionary } from "@/i18n";
-import type { Locale } from "@/i18n/config";
+import { localePath, type Locale } from "@/i18n/config";
 
 export default function ExpeditionsPage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
@@ -19,7 +19,12 @@ export default function ExpeditionsPage({ locale }: { locale: Locale }) {
     >
       <div className="flex flex-wrap gap-4">
         {getExpeditions(locale).map((expedition) => (
-          <ExpeditionCard key={expedition.id} expedition={expedition} dict={dict} />
+          <ExpeditionCard
+            key={expedition.id}
+            expedition={expedition}
+            dict={dict}
+            href={localePath(locale, `/expeditions/${expedition.id}`)}
+          />
         ))}
       </div>
     </PageShell>

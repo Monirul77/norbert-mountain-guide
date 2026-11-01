@@ -1,15 +1,17 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { JournalPost } from "@/types";
 import { format, type Dictionary } from "@/i18n";
 
 interface JournalCardProps {
   post: JournalPost;
   dict: Dictionary;
+  href: string;
 }
 
-export default function JournalCard({ post, dict }: JournalCardProps) {
+export default function JournalCard({ post, dict, href }: JournalCardProps) {
   return (
-    <div className="journal-card flex-shrink-0 w-[248px] bg-t-card overflow-hidden cursor-pointer group shadow-sm">
+    <Link href={href} className="journal-card flex-shrink-0 w-[248px] bg-t-card overflow-hidden cursor-pointer group shadow-sm">
       {/* Cover image, or gradient placeholder until one is supplied */}
       <div
         className={`relative h-[162px] overflow-hidden ${post.image ? "" : `bg-gradient-to-br ${post.gradient}`} transition-transform duration-500 ease-out group-hover:scale-[1.04]`}
@@ -47,6 +49,6 @@ export default function JournalCard({ post, dict }: JournalCardProps) {
           {post.date} &bull; {format(dict.journal.readTime, { minutes: post.readTime })}
         </p>
       </div>
-    </div>
+    </Link>
   );
 }

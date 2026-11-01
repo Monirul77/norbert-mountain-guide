@@ -24,6 +24,7 @@ import { getExpeditions } from "../../src/data/expeditions.js";
 import { getFaqItems } from "../../src/data/faq.js";
 import { getDifficultyLevels, getGuideInfoItems } from "../../src/data/guideInfo.js";
 import { getJournalPosts } from "../../src/data/journal.js";
+import { getJourneyReports } from "../../src/data/journeys.js";
 import { getPartners } from "../../src/data/partners.js";
 import { getResources } from "../../src/data/resources.js";
 import { getGuestQuotes } from "../../src/data/testimonials.js";
@@ -41,6 +42,7 @@ const faqItems = getFaqItems(defaultLocale);
 const difficultyLevels = getDifficultyLevels(defaultLocale);
 const guideInfoItems = getGuideInfoItems(defaultLocale);
 const journalPosts = getJournalPosts(defaultLocale);
+const journeyReports = getJourneyReports(defaultLocale);
 const partners = getPartners(defaultLocale);
 const resources = getResources(defaultLocale);
 const guestQuotes = getGuestQuotes(defaultLocale);
@@ -69,7 +71,7 @@ function renderExpeditions(): string {
     lines.push(`- Dates: ${e.dates ?? "no fixed dates published — arranged per enquiry"}`);
     lines.push(`- Duration: ${e.days ? `${e.days} days` : "not published"}`);
     lines.push(`- Difficulty: ${e.difficulty ?? "not graded yet"}`);
-    lines.push(`- Page: /expeditions`);
+    lines.push(`- Page: /expeditions/${e.id}`);
     return lines.join("\n");
   });
 
@@ -138,18 +140,67 @@ function renderConditions(): string {
 }
 
 function renderJournal(): string {
+  const real = journalPosts.filter((p) => !p.sample);
+  const samples = journalPosts.filter((p) => p.sample);
+
+  const realBlock = real.length
+    ? [
+        "These journal entries are published trip notes. Treat them as a factual",
+        "record of the weeks they describe.",
+        "",
+        ...real.map((p) =>
+          [
+            `### ${p.title} (${p.tag}, ${p.date}, ${p.readTime} min read)`,
+            `- Excerpt: ${p.excerpt}`,
+            ...(p.lead ? [`- Lead: ${p.lead}`] : []),
+            ...(p.takeaway ? [`- Takeaway: ${p.takeaway}`] : []),
+            ...(p.author ? [`- Author: ${p.author}`] : []),
+            `- Page: /journal/${p.id}`,
+            ...(p.relatedJourneyId ? [`- Related journey: /expeditions/${p.relatedJourneyId}`] : []),
+            "",
+            ...p.sections.flatMap((section) => [
+              ...(section.heading ? [`#### ${section.heading}`] : []),
+              ...section.paragraphs,
+              "",
+            ]),
+          ].join("\n"),
+        ),
+      ].join("\n")
+    : "";
+
+  const sampleBlock = samples.length
+    ? [
+        "NOTE: the following journal entries are placeholder sample content.",
+        "Summarise their themes if asked, but never present them as a factual",
+        "record of a specific trip.",
+        "",
+        ...samples.map((p) =>
+          [
+            `### ${p.title} (${p.tag}, ${p.date}, ${p.readTime} min read)`,
+            `- Excerpt: ${p.excerpt}`,
+            ...(p.takeaway ? [`- Takeaway: ${p.takeaway}`] : []),
+            `- Page: /journal/${p.id}`,
+          ].join("\n"),
+        ),
+      ].join("\n")
+    : "";
+
+  return [realBlock, sampleBlock].filter(Boolean).join("\n\n");
+}
+
+function renderJourneys(): string {
   return [
-    "NOTE: these entries are placeholder sample content. Summarise their themes",
-    "if asked, but never present them as a factual record of a specific trip.",
+    "Each expedition card opens a journey report. Sample reports are layout",
+    "only — never present their placeholder paragraphs as a real itinerary.",
     "",
-    ...journalPosts.map((p) =>
-      [
-        `### ${p.title} (${p.tag}, ${p.date}, ${p.readTime} min read)`,
-        `- Excerpt: ${p.excerpt}`,
-        `- Takeaway: ${p.takeaway}`,
-        `- Page: /journal`,
-      ].join("\n"),
-    ),
+    ...journeyReports.map((r) => {
+      const lines = [`### Journey report — ${r.id}${r.sample ? " (sample layout)" : ""}`];
+      lines.push(`- Lead: ${r.lead}`);
+      lines.push(`- Page: /expeditions/${r.id}`);
+      if (r.relatedStoryId) lines.push(`- Related story: /journal/${r.relatedStoryId}`);
+      for (const fact of r.facts) lines.push(`- ${fact.label}: ${fact.value}`);
+      return lines.join("\n");
+    }),
   ].join("\n");
 }
 
@@ -204,6 +255,7 @@ function buildKnowledgeBase(): string {
     siteCopy,
     "",
     section("Expeditions", renderExpeditions()),
+    section("Journey reports", renderJourneys()),
     section("Difficulty grades", renderDifficulty()),
     section("Guide information and preparation", renderGuideInfo()),
     section("Frequently asked questions", renderFaq()),

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { ChatTurn } from "@/hooks/useChat";
+import { getJournalPostIds } from "@/data/journal";
+import { getJourneyReportIds } from "@/data/journeys";
 import { localePath, type Locale } from "@/i18n/config";
 
 /*
@@ -28,6 +30,8 @@ const SITE_ROUTES = [
   "/waiver",
   "/privacy",
   "/imprint",
+  ...getJournalPostIds().map((id) => `/journal/${id}`),
+  ...getJourneyReportIds().map((id) => `/expeditions/${id}`),
 ] as const;
 
 const HOMEPAGE_ANCHORS = [

@@ -1,7 +1,7 @@
 import ExpeditionCard from "@/components/ui/ExpeditionCard";
 import CardScroller from "@/components/ui/CardScroller";
 import type { Expedition } from "@/types";
-import type { Locale } from "@/i18n/config";
+import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
 
 interface ExpeditionsProps {
@@ -10,7 +10,7 @@ interface ExpeditionsProps {
   dict: Dictionary;
 }
 
-export default function Expeditions({ expeditions, dict }: ExpeditionsProps) {
+export default function Expeditions({ expeditions, locale, dict }: ExpeditionsProps) {
   const t = dict.expeditions;
 
   return (
@@ -41,7 +41,12 @@ export default function Expeditions({ expeditions, dict }: ExpeditionsProps) {
             gapClassName="gap-4"
           >
             {expeditions.map((expedition) => (
-              <ExpeditionCard key={expedition.id} expedition={expedition} dict={dict} />
+              <ExpeditionCard
+                key={expedition.id}
+                expedition={expedition}
+                dict={dict}
+                href={localePath(locale, `/expeditions/${expedition.id}`)}
+              />
             ))}
           </CardScroller>
         </div>

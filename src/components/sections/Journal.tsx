@@ -56,7 +56,12 @@ export default function Journal({ posts, locale, dict }: JournalProps) {
             gapClassName="gap-4"
           >
             {posts.map((post) => (
-              <JournalCard key={post.id} post={post} dict={dict} />
+              <JournalCard
+                key={post.id}
+                post={post}
+                dict={dict}
+                href={localePath(locale, `/journal/${post.id}`)}
+              />
             ))}
           </CardScroller>
         </div>

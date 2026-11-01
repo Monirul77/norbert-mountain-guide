@@ -24,6 +24,12 @@ export interface Expedition {
   theme?: string;
 }
 
+/** A headed block inside a journal story or journey report. */
+export interface ArticleSection {
+  heading?: string;
+  paragraphs: string[];
+}
+
 export interface JournalPost {
   id: string;
   tag: string;
@@ -35,10 +41,44 @@ export interface JournalPost {
   image?: string;
   alt?: string;
   gradient: string;
-  /** Full sample story body — paragraphs. Placeholder until real posts are supplied. */
-  body: string[];
+  /** Opening lines shown above the first section. */
+  lead?: string;
+  /** Story body, split into headed sections. */
+  sections: ArticleSection[];
   /** Closing reflection / take-away line shown at the end of the entry. */
-  takeaway: string;
+  takeaway?: string;
+  /** Byline as the author supplied it, without the "written by" prefix. */
+  author?: string;
+  /** Expedition this story belongs to, when one exists. */
+  relatedJourneyId?: string;
+  /**
+   * True for invented sample copy that holds the layout until a real
+   * entry is supplied. Real posts omit this so the chatbot can treat
+   * them as a factual record.
+   */
+  sample?: boolean;
+}
+
+/** One labelled figure on a journey report (peaks, season, group size…). */
+export interface JourneyFact {
+  label: string;
+  value: string;
+}
+
+/**
+ * Long-form report for an expedition detail page. `id` matches
+ * `Expedition.id`. A report may carry its own sections, or point at a
+ * journal story and reuse that prose so the two pages never drift.
+ */
+export interface JourneyReport {
+  id: string;
+  lead: string;
+  facts: JourneyFact[];
+  sections?: ArticleSection[];
+  takeaway?: string;
+  author?: string;
+  relatedStoryId?: string;
+  sample?: boolean;
 }
 
 export interface Value {

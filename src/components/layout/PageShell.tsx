@@ -17,6 +17,9 @@ interface PageShellProps {
   containerClass?: string;
   /** Optional note rendered above the body (e.g. sample-form disclaimer) */
   note?: React.ReactNode;
+  /** Defaults to home. Article pages pass the index they came from. */
+  backHref?: string;
+  backLabel?: string;
   children: React.ReactNode;
 }
 
@@ -32,6 +35,8 @@ export default function PageShell({
   subtitle,
   containerClass = "max-w-[720px]",
   note,
+  backHref,
+  backLabel,
   children,
 }: PageShellProps) {
   return (
@@ -41,11 +46,11 @@ export default function PageShell({
       <header className="section-invert invert-tone-a bg-t-dark pt-[148px] pb-16 lg:pb-20">
         <div className={`${containerClass} mx-auto px-6`}>
           <Link
-            href={localePath(locale, "/")}
+            href={localePath(locale, backHref ?? "/")}
             className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.14em] uppercase text-white/50 hover:text-t-accent transition-colors duration-200 mb-8"
           >
             <ArrowLeft size={13} />
-            {dict.common.backToHome}
+            {backLabel ?? dict.common.backToHome}
           </Link>
 
           <p className="font-sans text-[10px] tracking-[0.24em] uppercase text-t-accent mb-5">

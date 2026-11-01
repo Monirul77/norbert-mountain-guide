@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Clock, Users, CalendarDays } from "lucide-react";
 import type { Expedition } from "@/types";
 import { format, type Dictionary } from "@/i18n";
@@ -6,9 +7,10 @@ import { format, type Dictionary } from "@/i18n";
 interface ExpeditionCardProps {
   expedition: Expedition;
   dict: Dictionary;
+  href: string;
 }
 
-export default function ExpeditionCard({ expedition, dict }: ExpeditionCardProps) {
+export default function ExpeditionCard({ expedition, dict, href }: ExpeditionCardProps) {
   // `region` and `difficulty` are language-neutral keys in the data, so both
   // are looked up here rather than carried translated. An unmapped key falls
   // back to the key itself instead of rendering blank.
@@ -18,7 +20,7 @@ export default function ExpeditionCard({ expedition, dict }: ExpeditionCardProps
     : undefined;
 
   return (
-    <div className="relative flex-shrink-0 w-[210px] h-[310px] overflow-hidden cursor-pointer group">
+    <Link href={href} className="relative flex-shrink-0 w-[210px] h-[310px] overflow-hidden cursor-pointer group">
       <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.06]">
         {expedition.image ? (
           <Image
@@ -86,6 +88,6 @@ export default function ExpeditionCard({ expedition, dict }: ExpeditionCardProps
           )}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

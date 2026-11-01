@@ -4,7 +4,7 @@
  * Produced by scripts/build-knowledge.ts from src/data/*.ts and
  * knowledge/site-copy.md. Run `npm run build:knowledge` to regenerate.
  *
- * Source hash: ddc5c74f9bb4c35f
+ * Source hash: 979820897645e1d9
  */
 
 /** The full site content, injected verbatim into the chat system prompt. */
@@ -104,28 +104,28 @@ enquiry; two are dated 2027 events.
 - Dates: no fixed dates published — arranged per enquiry
 - Duration: 6 days
 - Difficulty: Advanced
-- Page: /expeditions
+- Page: /expeditions/mont-blanc
 
 ### Matterhorn
 - Region: ALPS
 - Dates: no fixed dates published — arranged per enquiry
 - Duration: 5 days
 - Difficulty: Advanced
-- Page: /expeditions
+- Page: /expeditions/matterhorn
 
 ### Fjords & Peaks
 - Region: NORWAY
 - Dates: no fixed dates published — arranged per enquiry
 - Duration: 7 days
 - Difficulty: Moderate
-- Page: /expeditions
+- Page: /expeditions/fjords-peaks
 
 ### Granite Towers
 - Region: PATAGONIA
 - Dates: no fixed dates published — arranged per enquiry
 - Duration: 8 days
 - Difficulty: Advanced
-- Page: /expeditions
+- Page: /expeditions/granite-towers
 
 ### Dachstein — "Leadership in Distress"
 - Region: AUSTRIA
@@ -133,7 +133,7 @@ enquiry; two are dated 2027 events.
 - Dates: 27 February – 13 March 2027
 - Duration: not published
 - Difficulty: not graded yet
-- Page: /expeditions
+- Page: /expeditions/dachstein-2027
 
 ### Lofoten — "Sea to Summit"
 - Region: NORWAY
@@ -141,7 +141,59 @@ enquiry; two are dated 2027 events.
 - Dates: 20 March – 10 April 2027
 - Duration: not published
 - Difficulty: not graded yet
-- Page: /expeditions
+- Page: /expeditions/lofoten-2027
+
+## Journey reports
+
+Each expedition card opens a journey report. Sample reports are layout
+only — never present their placeholder paragraphs as a real itinerary.
+
+### Journey report — lofoten-2027
+- Lead: A week of ski touring between Narvik and the Lofoten Islands, between sky and sea. Five summits, each with a strong character of its own, and approaches that almost always begin at the water.
+- Page: /expeditions/lofoten-2027
+- Related story: /journal/notes-from-the-north
+- Season: 20 March – 10 April
+- Start: Narvik, then Svolvær
+- Quarters: Cabin by the sea
+- Approaches: Car and boat
+- Summits: Storfjellet 1633 m · Geitgallien 1085 m · Store Trolltinden 1010 m · Molheia 830 m · Rundfjellet 803 m · Stortinden 731 m
+- Needed: Solid ascent technique, confident off-piste skiing, 4–6 hours of ascent
+- Group: Kept small; private groups possible
+### Journey report — mont-blanc (sample layout)
+- Lead: A sample journey report, so the layout can be read before the real trip notes arrive. Mont Blanc is offered as a guided alpine week, arranged per enquiry.
+- Page: /expeditions/mont-blanc
+- Region: Alps
+- Duration: 6 days
+- Grade: Advanced
+- Style: Alpine mountaineering
+### Journey report — matterhorn (sample layout)
+- Lead: A sample journey report for the Matterhorn week. Real trip notes will take the place of this copy.
+- Page: /expeditions/matterhorn
+- Region: Alps
+- Duration: 5 days
+- Grade: Advanced
+- Style: Alpine mountaineering
+### Journey report — fjords-peaks (sample layout)
+- Lead: A sample journey report for a week among Norwegian fjords and peaks. For the Narvik–Lofoten notes already written, see the Lofoten journey and the journal story.
+- Page: /expeditions/fjords-peaks
+- Region: Norway
+- Duration: 7 days
+- Grade: Moderate
+- Style: Ski touring
+### Journey report — granite-towers (sample layout)
+- Lead: A sample journey report for the Patagonia week. The granite, the weather and the days will be written when the guide supplies them.
+- Page: /expeditions/granite-towers
+- Region: Patagonia
+- Duration: 8 days
+- Grade: Advanced
+- Style: Alpine mountaineering
+### Journey report — dachstein-2027 (sample layout)
+- Lead: Leadership in Distress — Simulate & Transform. A dated 2027 programme on the Dachstein. This page holds the report layout until the full brief is supplied.
+- Page: /expeditions/dachstein-2027
+- Region: Austria
+- Dates: 27 February – 13 March 2027
+- Event: Leadership in Distress
+- Theme: Simulate & Transform
 
 ## Difficulty grades
 
@@ -238,25 +290,65 @@ refer people to the official bulletin linked below.
 
 ## Journal
 
-NOTE: these entries are placeholder sample content. Summarise their themes
-if asked, but never present them as a factual record of a specific trip.
+These journal entries are published trip notes. Treat them as a factual
+record of the weeks they describe.
+
+### Notes from the North (JOURNEY REPORT, April 2025, 8 min read)
+- Excerpt: A week of ski touring between Narvik and the Lofoten Islands, where the way to the mountain almost always begins at the water.
+- Lead: A week of ski touring between Narvik and the Lofoten Islands, between sky and sea. Five summits, each with a strong character of its own, boat rides and impressions that stay with you. Notes from the north of Norway, where the way to the mountain almost always begins at the water.
+- Takeaway: A week later the group skis differently than on the first day, and they feel the terrain. In the end, that is the real gain.
+- Author: Dr. Norbert Hölzl
+- Page: /journal/notes-from-the-north
+- Related journey: /expeditions/lofoten-2027
+
+#### Arriving in Narvik – a place with history
+The week begins in a simple panorama lodge high above the bay of Narvik. Below, the water lies dark between the slopes, above, the clouds move through, and the view reaches far enough to let the pace of the journey fall away. Narvik was, and still is, a place of military importance, which draws us to the well curated war museum, with the hope that people learn from history. Anyone coming from the Alps needs this first evening to arrive. Packs are sorted, equipment is checked, the group sits together and talks about what lies ahead. Weather and the condition of the group decide which tours we do.
+We take the chance while we have it and set our sights on Storfjellet on the first touring day, at 1633 metres the highest mountain of the week and an honest way in. A long, steady ascent, a summit with a wide view across the Narvikfjell, the striking alpine mountain country between Narvik and the Ofotfjord. A day that says a lot about the group. Afterwards everyone knows how the others walk, how they ski and what they pay attention to. For a week spent together that is worth more than any round of introductions.
+
+#### The cabin by the sea
+On the third day we move on to Svolvær. Our quarters are a cosy cabin right by the sea: a wood stove, wet skins drying over the heater, boots in the hallway, and in the evening we hear the waves rolling against the stones. Places like this do something to a group. Conversation comes more easily, people share what they have without thinking about it, and a sense of community grows on its own, without anyone having to organise it.
+
+#### The way to the mountain leads across the water
+In the Lofoten Islands the boat belongs to ski touring the way the skin belongs to the ski. Many approaches are hard to reach by land, so part of the journey is combined, and one of our participants takes the role of skipper and drops the group off at the shore. These crossings are among the quietest moments of the day, early in the morning and late in the evening, each accompanied by the first and the last of the sun: the steady chug of the engine, sea eagles above the rock faces, with luck the fluke of a whale, and eventually a track that really does start at zero metres. Climbing from the waterline changes how altitude feels. It is real.
+
+#### Five summits and many decisions
+From Svolvær the other signature tours lie right outside the door. Geitgallien at 1085 metres is the most striking of them and calls for good timing and a head for heights. Store Trolltinden at 1010 metres leads through steep, selective terrain well away from the usual routes. It rewards you with complete quiet and great energy on the summit: we get a sense of the forces at work on rock and ice up here when the weather turns. Rundfjellet at 803 metres and Molheia at 830 metres are shorter and all the finer in the descent, because the long days in early April leave room for a second and a third line. Stortinden stays lower than all the others at 731 metres and still offers one of the widest views of the week.
+The numbers say little here. The weather in the north has a say, the avalanche situation has a say, and the group has a say. I only bring in my assessment and make it transparent; the responsibility for the day stays with each individual. In the morning we talk about the conditions, along the way we reassess, and we turn around when it does not feel right. Turning back is not a lost day, it is part of the craft. This is an attitude we have taken to heart: mountaineering on your own responsibility, safety as a shared task, respect for nature and for the limits of the others.
+
+#### Down days are not lost days
+There are days when the mountain stays shut. For those, the Lofoten Islands offer endless beaches with pale sand and water in a turquoise you would not expect this far north. Add sunsets that stretch over hours and colour the whole horizon. Standing barefoot in the Atlantic with a mug of hot coffee, watching the sun go down, you soon notice that the day is a full one, even without a summit. Taking nature into account also means accepting its pace.
+
+#### Between cod and pancakes
+Cooking and enjoying our food is our physical anchor. Some evenings we go for the local kitchen, for cod, fish soup and whatever the harbour has to offer. On others the group cooks for itself, without great recipes, but with everyone in the small kitchen. Both have their place. Self-catering keeps the week grounded and affordable, the local kitchen brings you to the people who live here all year round.
+
+#### Stillness on the summit
+On the summit it usually goes very quiet: the view drops straight down to the fjord, behind it the open sea, and over all of it that long northern light. Rarely is it so clear that we are only passing through. In those minutes nobody talks about altitude gained. What remains is a mixture of energy and gratitude that is hard to explain and that carries the whole effort: the journey, the early starts, the hours of climbing. Suddenly it all makes sense.
+
+#### Next season
+The tours will be offered again next spring in the same form: starting in Narvik, then moving to Svolvær and the cabin by the sea, and from there the tours, depending on weather and fitness, reached by car and/or by boat to the approaches. Solid ascent technique, confident skiing in terrain away from groomed pistes and the fitness for four to six hours of ascent are required. Everything else is discussed on site.
+Anyone who would like to join next spring is best advised to get in touch early. The group is deliberately kept small, so that experience, sustainability and community fit together. The weeks between 20 March and 10 April 2026 are available for booking. Closed, entirely private groups are also possible.
+
+
+NOTE: the following journal entries are placeholder sample content.
+Summarise their themes if asked, but never present them as a factual
+record of a specific trip.
 
 ### Solitude and Silence (TRIP MEMO, Apr 22, 2024, 5 min read)
 - Excerpt: What the mountains taught me about being still.
 - Takeaway: Stillness is not the absence of movement — it is moving slowly enough to notice where you are.
-- Page: /journal
+- Page: /journal/solitude-and-silence
 ### Patience Creates Perspective (LESSON LEARNED, Mar 18, 2024, 4 min read)
 - Excerpt: Sometimes the journey teaches more than the summit.
 - Takeaway: The mountain will still be there next season. Patience is the difference between a story and a statistic.
-- Page: /journal
+- Page: /journal/patience-creates-perspective
 ### A Night Under the Stars (BEHIND THE SCENES, Feb 10, 2024, 6 min read)
 - Excerpt: Why these simple moments are the richest.
 - Takeaway: The richest moments in the mountains rarely appear on the itinerary. Leave room for them.
-- Page: /journal
+- Page: /journal/night-under-the-stars
 ### Learning to Read the Snow (TRIP MEMO, Jan 27, 2024, 5 min read)
 - Excerpt: The mountain speaks — if you slow down enough to listen.
 - Takeaway: Good decisions in the mountains are rarely dramatic. They are quiet, early, and made with humility.
-- Page: /journal
+- Page: /journal/reading-the-snow
 
 ## Certifications
 
@@ -305,7 +397,7 @@ No guest testimonials have been published on the site. Never invent a guest quot
 `;
 
 /** Short digest of the source content, asserted by the freshness test. */
-export const KNOWLEDGE_HASH = "ddc5c74f9bb4c35f";
+export const KNOWLEDGE_HASH = "979820897645e1d9";
 
 /**
  * The conditions areas, as structured data for the get_mountain_conditions
