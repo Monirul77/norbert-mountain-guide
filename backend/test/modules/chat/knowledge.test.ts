@@ -43,7 +43,7 @@ describe("knowledge base", () => {
     expect(KNOWLEDGE_BASE).toContain("Mont Blanc");
     expect(KNOWLEDGE_BASE).toContain("27 February – 13 March 2027");
     // The gear list from src/data/guideInfo.ts.
-    expect(KNOWLEDGE_BASE).toContain("Avalanche transceiver, probe and shovel");
+    expect(KNOWLEDGE_BASE).toContain("Avalanche transceiver, probe, shovel");
     // Difficulty grades.
     expect(KNOWLEDGE_BASE).toContain("Moderate");
   });

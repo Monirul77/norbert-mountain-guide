@@ -11,6 +11,8 @@ import { createFakeEmailTransport, type FakeEmailTransport } from "./fakeEmailTr
 export interface TestAppOptions {
   /** Where the admin SPA is served from, overriding the fixture directory. */
   adminStaticDir?: string;
+  /** Isolated directory for content image upload tests. */
+  contentUploadDir?: string;
   /** Stub model client for chat route tests, so no test ever calls a provider. */
   llm?: LlmClient;
   /**
@@ -68,6 +70,7 @@ export async function buildTestApp(
       ? { adminProtectedRoutes: options.adminProtectedRoutes }
       : {}),
     ...(options.adminStaticDir ? { adminStaticDir: options.adminStaticDir } : {}),
+    ...(options.contentUploadDir ? { contentUploadDir: options.contentUploadDir } : {}),
   });
   await app.ready();
 

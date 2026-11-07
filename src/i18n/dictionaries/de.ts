@@ -331,6 +331,9 @@ export const de: Dictionary = {
       title: "Geschichten aus den Bergen.",
       subtitle:
         "Tourennotizen, Lektionen und stille Gedanken aus den gemeinsamen Wochen.",
+      loadingStory: "Geschichte wird geladen…",
+      storyNotFound: "Geschichte nicht gefunden",
+      storyLoadError: "Die Geschichte konnte nicht geladen werden.",
     },
     imprint: {
       eyebrow: "Rechtliches",

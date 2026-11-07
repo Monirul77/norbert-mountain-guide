@@ -17,6 +17,9 @@ import { formatDateTime } from "@/lib/admin/formatDate";
 
 const NAV = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/stories", label: "Stories" },
+  { href: "/admin/expeditions", label: "Expeditions" },
+  { href: "/admin/journey-reports", label: "Journey reports" },
   { href: "/admin/registrations", label: "Registrations" },
   { href: "/admin/feedback", label: "Feedback" },
   { href: "/admin/skill-assessments", label: "Skill assessments" },

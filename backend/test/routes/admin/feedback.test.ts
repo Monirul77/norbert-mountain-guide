@@ -298,16 +298,14 @@ describe("the portal exposes no other write", () => {
     },
   );
 
-  it("exposes exactly one mutating route in the whole admin tree", () => {
+  it("registers the content write routes in the admin tree", () => {
     const tree = harness.app.printRoutes({ commonPrefix: false });
 
-    const mutating = tree
-      .split("\n")
-      .filter((line) => line.includes("/api/v1/admin") || line.includes("published"))
-      .filter((line) => /\((?:[A-Z, ]*)(POST|PATCH|PUT|DELETE)/.test(line));
+    const mutating = tree.split("\n").filter((line) => /\((?:[A-Z, ]*)(POST|PATCH|PUT|DELETE)/.test(line));
 
-    // The two auth routes plus this one.
-    expect(mutating).toHaveLength(3);
-    expect(mutating.some((line) => line.includes("PATCH"))).toBe(true);
+    expect(mutating.length).toBeGreaterThan(3);
+    expect(tree).toContain("content/stories");
+    expect(tree).toContain("content/expeditions");
+    expect(tree).toContain("content/journey-reports");
   });
 });

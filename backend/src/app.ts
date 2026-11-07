@@ -5,8 +5,11 @@
  * can drive it with app.inject(). src/index.ts is the only place that listens.
  */
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
+import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 
 import { getEnv, type Env } from "./config/env.js";
@@ -20,6 +23,11 @@ import { registerAdminStatic } from "./modules/admin/admin.static.js";
 import { registerAdminWriteRoutes } from "./modules/admin/admin.write.routes.js";
 import { registerChatRoutes } from "./modules/chat/chat.routes.js";
 import type { LlmClient } from "./modules/chat/llm.js";
+import {
+  MAX_CONTENT_IMAGE_BYTES,
+  registerContentRoutes,
+  registerAdminContentRoutes,
+} from "./modules/content/content.routes.js";
 import { registerFeedbackRoutes } from "./modules/feedback/feedback.routes.js";
 import { registerRegistrationRoutes } from "./modules/registration/registration.routes.js";
 import { registerSkillAssessmentRoutes } from "./modules/skillAssessment/skillAssessment.routes.js";
@@ -30,6 +38,7 @@ const BODY_LIMIT_BYTES = 32 * 1024;
 
 const RATE_LIMIT_MAX = 100;
 const RATE_LIMIT_WINDOW = "15 minutes";
+const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export interface BuildAppOptions {
   env?: Env;
@@ -77,6 +86,8 @@ export interface BuildAppOptions {
    * this at a fixture directory; nothing else should set it.
    */
   adminStaticDir?: string;
+  /** Persistent directory for content images. Tests use a temporary directory. */
+  contentUploadDir?: string;
 }
 
 /**
@@ -200,6 +211,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     max: RATE_LIMIT_MAX,
     timeWindow: RATE_LIMIT_WINDOW,
   });
+  await app.register(multipart, {
+    limits: {
+      fileSize: MAX_CONTENT_IMAGE_BYTES,
+      files: 1,
+      fields: 0,
+      parts: 1,
+    },
+  });
 
   app.setErrorHandler((error: FastifyError | AppError, request, reply) => {
     // AppError (thrown by form validation — see src/lib/errors.ts) already
@@ -250,6 +269,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerFeedbackRoutes(app);
   registerSkillAssessmentRoutes(app);
   registerWaiverRoutes(app);
+  const contentUploadDir = options.contentUploadDir ?? resolve(PACKAGE_ROOT, env.CONTENT_UPLOAD_DIR);
+  await registerContentRoutes(app, contentUploadDir);
   registerChatRoutes(app, { llm: options.llm });
 
   /*
@@ -264,6 +285,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       protectedRoutes: (scope) => {
         registerAdminReadRoutes(scope);
         registerAdminWriteRoutes(scope);
+        registerAdminContentRoutes(scope, contentUploadDir);
         // Additive, never a replacement: a test's probe routes join the real
         // ones inside the same gated scope, so a route-table walk still sees
         // everything the portal actually serves.

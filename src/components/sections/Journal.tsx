@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import JournalCard from "@/components/ui/JournalCard";
@@ -6,6 +8,7 @@ import LogoIcon from "@/components/ui/LogoIcon";
 import type { JournalPost } from "@/types";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n";
+import { usePublicStories } from "@/lib/usePublicStories";
 
 interface JournalProps {
   posts: JournalPost[];
@@ -15,6 +18,7 @@ interface JournalProps {
 
 export default function Journal({ posts, locale, dict }: JournalProps) {
   const t = dict.journal;
+  const publishedPosts = usePublicStories(locale, posts);
 
   return (
     <section id="journal" className="bg-t-bg py-14 lg:py-20 overflow-hidden">
@@ -55,12 +59,15 @@ export default function Journal({ posts, locale, dict }: JournalProps) {
             ariaLabelBack={t.scrollerLabelBack}
             gapClassName="gap-4"
           >
-            {posts.map((post) => (
+            {publishedPosts.map((post) => (
               <JournalCard
                 key={post.id}
                 post={post}
                 dict={dict}
-                href={localePath(locale, `/journal/${post.id}`)}
+                href={localePath(
+                  locale,
+                  `/journal/story?id=${encodeURIComponent(post.id)}`,
+                )}
               />
             ))}
           </CardScroller>

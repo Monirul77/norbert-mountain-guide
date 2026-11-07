@@ -599,13 +599,33 @@ the wrong place fails the suite rather than shipping unprotected.
 | `GET` | `/waivers/:id` | Metadata only — **audited** |
 | `GET` | `/waivers/:id/pdf` | The signed PDF — **audited** |
 | `GET` | `/audit` | The audit log itself, paginated |
-| `PATCH` | `/feedback/:id/published` | `{ published: boolean }` — the only write — **audited** |
+| `GET` | `/content/stories`, `/content/expeditions`, `/content/journey-reports` | Editorial content lists |
+| `GET` | `/content/{stories,expeditions,journey-reports}/:id` | One editorial record |
+| `POST`, `PATCH` | `/content/{stories,expeditions,journey-reports}` and `/:id` | Create or update editorial content — **audited** |
+| `PATCH` | `/content/{stories,expeditions,journey-reports}/:id/status` | Change publication status — **audited** |
+| `DELETE` | `/content/{stories,expeditions,journey-reports}/:id` | Soft-archive editorial content — **audited** |
+| `PATCH` | `/feedback/:id/published` | `{ published: boolean }` — **audited** |
 
-### The one write
+### Content management
 
-```
-PATCH /api/v1/admin/feedback/:id/published    { published: boolean }
-```
+The portal includes Stories, Expeditions and Journey reports pages, with
+bilingual fields, draft/published/archived status, JSON section/fact editors,
+image upload (JPEG, PNG or WebP, up to 8 MB), and soft archival. Images are
+stored under `CONTENT_UPLOAD_DIR` (default `backend/data/uploads`) using
+server-generated filenames and are served from `/uploads/`. This directory
+must be on persistent storage in production; uploaded files are not stored in
+SQLite. These routes are inside the same `requireAdmin` scope as the other
+admin APIs. Mutating requests use the portal's Origin and `X-Admin-Request`
+checks, and write an audit entry.
+
+Run `npm run db:migrate` and `npm run seed:content` from `backend/` to prepare
+the database and import the initial content. Build the portal with
+`npm run build:admin` from the repository root, then serve it through the
+backend with `ADMIN_ENABLED=true`.
+
+### Testimonial publishing
+
+`PATCH /api/v1/admin/feedback/:id/published`
 
 It fills in `feedback_submissions.published`, a column the schema has carried
 from the start with nothing that writes it. The body is strict, so

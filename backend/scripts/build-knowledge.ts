@@ -22,7 +22,9 @@ import { getConditionSites } from "../../src/data/conditions.js";
 import { getCredentials } from "../../src/data/credentials.js";
 import { getExpeditions } from "../../src/data/expeditions.js";
 import { getFaqItems } from "../../src/data/faq.js";
+import { getEquipmentList } from "../../src/data/equipment.js";
 import { getDifficultyLevels, getGuideInfoItems } from "../../src/data/guideInfo.js";
+import { getEquipmentList, getEquipmentTableRows } from "../../src/data/equipment.js";
 import { getJournalPosts } from "../../src/data/journal.js";
 import { getJourneyReports } from "../../src/data/journeys.js";
 import { getPartners } from "../../src/data/partners.js";
@@ -40,6 +42,8 @@ const credentials = getCredentials(defaultLocale);
 const expeditions = getExpeditions(defaultLocale);
 const faqItems = getFaqItems(defaultLocale);
 const difficultyLevels = getDifficultyLevels(defaultLocale);
+const equipmentList = getEquipmentList(defaultLocale);
+const equipmentTableRows = getEquipmentTableRows(defaultLocale);
 const guideInfoItems = getGuideInfoItems(defaultLocale);
 const journalPosts = getJournalPosts(defaultLocale);
 const journeyReports = getJourneyReports(defaultLocale);
@@ -88,6 +92,23 @@ function renderDifficulty(): string {
     "The site grades expeditions on three levels:",
     "",
     ...difficultyLevels.map((d) => `- **${d.label}** — ${d.description}`),
+  ].join("\n");
+}
+
+function renderEquipment(): string {
+  const avalancheRow = equipmentTableRows.find((row) =>
+    row.item.toLowerCase().includes("avalanche"),
+  );
+
+  return [
+    "The site publishes a standard equipment checklist for ski touring and ski",
+    "mountaineering.",
+    "",
+    `- Mandatory safety gear: ${avalancheRow?.item ?? "Avalanche transceiver, probe, shovel"}`,
+    "- The checklist also includes skins, crampons, harness, ice axe, and glacier",
+    "  kit depending on the tour type.",
+    "",
+    `- Source: ${equipmentList.attribution}`,
   ].join("\n");
 }
 
@@ -257,6 +278,7 @@ function buildKnowledgeBase(): string {
     section("Expeditions", renderExpeditions()),
     section("Journey reports", renderJourneys()),
     section("Difficulty grades", renderDifficulty()),
+    section("Equipment checklist", renderEquipment()),
     section("Guide information and preparation", renderGuideInfo()),
     section("Frequently asked questions", renderFaq()),
     section("Current conditions areas", renderConditions()),

@@ -23,10 +23,10 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
 This is inlined into the static bundle at **build time** — there is no
-server to read it at request time. Point it at the backend's real origin
-before building for a deployment; `src/lib/api.ts` falls back to
-`http://localhost:4000` only when the variable is unset, which is a
-development convenience, never a production default.
+server to read it at request time. During `npm run dev`, the frontend defaults
+to `http://localhost:4000`; production builds default to the deployed backend.
+Set this variable explicitly when building for another backend. Public Journal
+cards and story pages load published content from this API in the browser.
 
 ## Development
 

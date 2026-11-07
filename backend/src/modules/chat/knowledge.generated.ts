@@ -4,7 +4,7 @@
  * Produced by scripts/build-knowledge.ts from src/data/*.ts and
  * knowledge/site-copy.md. Run `npm run build:knowledge` to regenerate.
  *
- * Source hash: 979820897645e1d9
+ * Source hash: 511e7bc7dc42b544
  */
 
 /** The full site content, injected verbatim into the chat system prompt. */
@@ -203,6 +203,17 @@ The site grades expeditions on three levels:
 - **Moderate** — Tour up to 35° steepness and approx. 1,000 m of ascent; good fitness, solid skiing ability in all snow conditions and reliable kick-turn technique.
 - **Advanced** — Tour over 35° steepness and more than 1,000 m of ascent, short sections up to 40° possible; good fitness, reliable kick-turn technique, confident descent technique in all snow conditions.
 
+## Equipment checklist
+
+The site publishes a standard equipment checklist for ski touring and ski
+mountaineering.
+
+- Mandatory safety gear: Avalanche transceiver, probe, shovel
+- The checklist also includes skins, crampons, harness, ice axe, and glacier
+  kit depending on the tour type.
+
+- Source: Source: Alpenverein Sektion Graz, equipment checklist, version 01/2022.
+
 ## Guide information and preparation
 
 ### Insurance
@@ -397,7 +408,7 @@ No guest testimonials have been published on the site. Never invent a guest quot
 `;
 
 /** Short digest of the source content, asserted by the freshness test. */
-export const KNOWLEDGE_HASH = "979820897645e1d9";
+export const KNOWLEDGE_HASH = "511e7bc7dc42b544";
 
 /**
  * The conditions areas, as structured data for the get_mountain_conditions

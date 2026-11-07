@@ -1,13 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
 import { getJournalPosts } from "@/data/journal";
 import { format, getDictionary } from "@/i18n";
 import { localePath, type Locale } from "@/i18n/config";
+import { usePublicStories } from "@/lib/usePublicStories";
 
 export default function JournalPage({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const t = dict.pages.journal;
+  const posts = usePublicStories(locale, getJournalPosts(locale));
 
   return (
     <PageShell
@@ -19,10 +23,13 @@ export default function JournalPage({ locale }: { locale: Locale }) {
       containerClass="max-w-[760px]"
     >
       <div className="flex flex-col gap-12">
-        {getJournalPosts(locale).map((post) => (
+        {posts.map((post) => (
           <Link
             key={post.id}
-            href={localePath(locale, `/journal/${post.id}`)}
+            href={localePath(
+              locale,
+              `/journal/story?id=${encodeURIComponent(post.id)}`,
+            )}
             className="group block"
           >
             <article>

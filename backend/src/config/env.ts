@@ -284,6 +284,8 @@ const envSchema = z.object({
   // this package's own location, not process.cwd() — the start command's
   // working directory varies between `tsx src/` and `node dist/`.
   ADMIN_STATIC_DIR: z.string().min(1).default("public"),
+  // Uploaded editorial images must live on persistent storage in production.
+  CONTENT_UPLOAD_DIR: z.string().min(1).default("data/uploads"),
 });
 
 export type Env = z.infer<typeof envSchema>;

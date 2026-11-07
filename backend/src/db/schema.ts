@@ -15,6 +15,9 @@
 import { sql } from "drizzle-orm";
 import { blob, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+type ArticleSection = { heading?: string; paragraphs: string[] };
+type JourneyFact = { label: string; value: string };
+
 /** ISO-8601 UTC. Defaulted in SQL too, so raw INSERTs behave the same. */
 const timestampNow = () =>
   text()
@@ -241,9 +244,97 @@ export type SkillAssessment = typeof skillAssessments.$inferSelect;
 export type NewSkillAssessment = typeof skillAssessments.$inferInsert;
 export type Waiver = typeof waivers.$inferSelect;
 export type NewWaiver = typeof waivers.$inferInsert;
+
+export const stories = sqliteTable(
+  "stories",
+  {
+    id: text().primaryKey(),
+    status: text().notNull().default("draft"),
+    tagEn: text("tag_en"),
+    tagDe: text("tag_de"),
+    titleEn: text("title_en").notNull(),
+    titleDe: text("title_de").notNull(),
+    excerptEn: text("excerpt_en"),
+    excerptDe: text("excerpt_de"),
+    dateEn: text("date_en"),
+    dateDe: text("date_de"),
+    readTime: integer("read_time"),
+    image: text(),
+    altEn: text("alt_en"),
+    altDe: text("alt_de"),
+    gradient: text(),
+    leadEn: text("lead_en"),
+    leadDe: text("lead_de"),
+    sectionsEn: text("sections_en", { mode: "json" }).$type<ArticleSection[] | null>(),
+    sectionsDe: text("sections_de", { mode: "json" }).$type<ArticleSection[] | null>(),
+    takeawayEn: text("takeaway_en"),
+    takeawayDe: text("takeaway_de"),
+    author: text(),
+    relatedJourneyId: text("related_journey_id"),
+    sample: integer({ mode: "boolean" }).notNull().default(false),
+    createdAt: timestampNow(),
+    updatedAt: timestampNow(),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [index("stories_status_idx").on(t.status), index("stories_deleted_idx").on(t.deletedAt)],
+);
+
+export const expeditions = sqliteTable(
+  "expeditions",
+  {
+    id: text().primaryKey(),
+    status: text().notNull().default("draft"),
+    region: text().notNull(),
+    title: text().notNull(),
+    days: integer(),
+    difficulty: text(),
+    image: text(),
+    altEn: text("alt_en"),
+    altDe: text("alt_de"),
+    gradient: text(),
+    datesEn: text("dates_en"),
+    datesDe: text("dates_de"),
+    eventTitle: text("event_title"),
+    theme: text(),
+    createdAt: timestampNow(),
+    updatedAt: timestampNow(),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [index("expeditions_status_idx").on(t.status), index("expeditions_region_idx").on(t.region)],
+);
+
+export const journeyReports = sqliteTable(
+  "journey_reports",
+  {
+    id: text().primaryKey(),
+    status: text().notNull().default("draft"),
+    leadEn: text("lead_en"),
+    leadDe: text("lead_de"),
+    factsEn: text("facts_en", { mode: "json" }).$type<JourneyFact[] | null>(),
+    factsDe: text("facts_de", { mode: "json" }).$type<JourneyFact[] | null>(),
+    sectionsEn: text("sections_en", { mode: "json" }).$type<ArticleSection[] | null>(),
+    sectionsDe: text("sections_de", { mode: "json" }).$type<ArticleSection[] | null>(),
+    takeawayEn: text("takeaway_en"),
+    takeawayDe: text("takeaway_de"),
+    author: text(),
+    relatedStoryId: text("related_story_id"),
+    sample: integer({ mode: "boolean" }).notNull().default(false),
+    createdAt: timestampNow(),
+    updatedAt: timestampNow(),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [index("journey_reports_status_idx").on(t.status), index("journey_reports_story_idx").on(t.relatedStoryId)],
+);
+
 export type AuditLogEntry = typeof auditLog.$inferSelect;
 export type NewAuditLogEntry = typeof auditLog.$inferInsert;
 export type AdminSession = typeof adminSessions.$inferSelect;
 export type NewAdminSession = typeof adminSessions.$inferInsert;
 export type AdminLoginAttempt = typeof adminLoginAttempts.$inferSelect;
 export type NewAdminLoginAttempt = typeof adminLoginAttempts.$inferInsert;
+export type Story = typeof stories.$inferSelect;
+export type NewStory = typeof stories.$inferInsert;
+export type ExpeditionRecord = typeof expeditions.$inferSelect;
+export type NewExpedition = typeof expeditions.$inferInsert;
+export type JourneyReportRecord = typeof journeyReports.$inferSelect;
+export type NewJourneyReport = typeof journeyReports.$inferInsert;

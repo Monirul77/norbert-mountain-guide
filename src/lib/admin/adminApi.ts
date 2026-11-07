@@ -142,6 +142,33 @@ export function adminPatch<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
+export function adminPost<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function adminDelete<T>(path: string): Promise<T> {
+  return request<T>(path, { method: "DELETE" });
+}
+
+export interface UploadedContentImage {
+  image: string;
+  contentType: string;
+  size: number;
+}
+
+export function adminUploadImage(file: File): Promise<UploadedContentImage> {
+  const form = new FormData();
+  form.append("image", file);
+  return request<UploadedContentImage>("/content/images", {
+    method: "POST",
+    body: form,
+  });
+}
+
 /* ------------------------------------------------------------- auth ----- */
 
 export interface AdminSessionData {

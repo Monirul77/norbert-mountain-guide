@@ -30,7 +30,9 @@ const SITE_ROUTES = [
   "/waiver",
   "/privacy",
   "/imprint",
-  ...getJournalPostIds().map((id) => `/journal/${id}`),
+  ...getJournalPostIds().map(
+    (id) => `/journal/story?id=${encodeURIComponent(id)}`,
+  ),
   ...getJourneyReportIds().map((id) => `/expeditions/${id}`),
 ] as const;
 

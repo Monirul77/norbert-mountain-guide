@@ -6,10 +6,8 @@
  * that ships: the deployed host has to set it as a *build* variable, and
  * changing it afterwards means rebuilding, not restarting.
  *
- * The fallback is the deployed backend rather than localhost, so a build with
- * nothing configured still reaches a real API instead of a port that only
- * exists on a developer's machine. Local development overrides it through
- * .env.local, which takes precedence over this.
+ * Local development defaults to the backend on port 4000. Production builds
+ * default to the deployed backend; deployments can override it at build time.
  *
  * This lives in its own module because api.ts and chat.ts must always agree.
  * They each used to carry their own copy of the constant, with a comment
@@ -19,4 +17,6 @@
  */
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ??
-  "https://norbert-mountain-guide-backend-88zn.onrender.com";
+  (process.env.NODE_ENV === "development"
+    ? "http://localhost:4000"
+    : "https://norbert-mountain-guide-backend-88zn.onrender.com");

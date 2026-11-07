@@ -3,8 +3,8 @@
  * drizzle/0001_waiver_append_only.sql, which blocks both DELETE and UPDATE).
  *
  * Written by the operator CLIs when they decrypt or erase a waiver's medical
- * data, and by the admin portal for privileged reads and the one write it
- * exposes. The public form routes never write here.
+ * data, and by the admin portal for privileged reads and audited content or
+ * testimonial changes. The public form routes never write here.
  *
  * Because rows can never be removed or amended, two things follow and are
  * worth stating where every caller will see them:
@@ -36,7 +36,18 @@ export const AUDIT_ACTIONS = [
   // Admin portal — privileged reads.
   "view_waiver",
   "download_waiver_pdf",
-  // Admin portal — the single write endpoint.
+  // Admin portal — content management.
+  "create_story",
+  "update_story",
+  "delete_story",
+  "create_expedition",
+  "update_expedition",
+  "delete_expedition",
+  "create_journey_report",
+  "update_journey_report",
+  "delete_journey_report",
+  "upload_content_image",
+  // Admin portal — testimonial publishing.
   "publish_testimonial",
   "unpublish_testimonial",
 ] as const;

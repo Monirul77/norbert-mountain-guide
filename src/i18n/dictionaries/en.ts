@@ -345,6 +345,9 @@ export const en = {
       title: "Stories from the mountains.",
       subtitle:
         "Trip memos, lessons and quiet reflections from the weeks we spend together.",
+      loadingStory: "Loading story…",
+      storyNotFound: "Story not found",
+      storyLoadError: "The story could not be loaded.",
     },
     imprint: {
       eyebrow: "Legal",

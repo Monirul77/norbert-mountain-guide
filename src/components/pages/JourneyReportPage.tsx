@@ -116,7 +116,10 @@ export default function JourneyReportPage({
           </Link>
           {story && (
             <Link
-              href={localePath(locale, `/journal/${story.id}`)}
+              href={localePath(
+                locale,
+                `/journal/story?id=${encodeURIComponent(story.id)}`,
+              )}
               className="inline-flex items-center gap-2 font-sans text-[11px] tracking-[0.16em] uppercase text-t-muted hover:text-t-accent transition-colors duration-200 group"
             >
               {t.relatedStory}
