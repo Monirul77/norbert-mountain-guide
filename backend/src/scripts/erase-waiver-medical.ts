@@ -22,14 +22,14 @@ import { CliUsageError, parseWaiverCliArgs } from "./cliArgs.js";
 const USAGE =
   'Usage: npx tsx src/scripts/erase-waiver-medical.ts <waiverId> --actor "Your Name" --reason "why"';
 
-function main(): void {
+async function main(): Promise<void> {
   const args = parseWaiverCliArgs(process.argv.slice(2), USAGE);
 
   const env = parseEnv();
   const handle = openDatabase(env.DATABASE_URL);
 
   try {
-    const result = eraseWaiverMedical(handle.db, args.waiverId, args.actor, args.reason);
+    const result = await eraseWaiverMedical(handle.db, args.waiverId, args.actor, args.reason);
 
     switch (result.status) {
       case "not_found":
@@ -47,12 +47,12 @@ function main(): void {
         return;
     }
   } finally {
-    handle.close();
+    await handle.close();
   }
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   if (error instanceof CliUsageError) {
     console.error(error.message);

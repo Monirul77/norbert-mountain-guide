@@ -31,8 +31,8 @@ afterEach(async () => {
   testApp = undefined;
 });
 
-function countRows(app: TestApp["app"]): number {
-  return app.db.select().from(registrations).all().length;
+async function countRows(app: TestApp["app"]): Promise<number> {
+  return (await app.db.select().from(registrations)).length;
 }
 
 describe("POST /api/v1/registrations — persistence", () => {
@@ -61,7 +61,7 @@ describe("POST /api/v1/registrations — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row).toMatchObject({
       name: "Anna Berger",
       email: "anna@example.at",
@@ -85,7 +85,7 @@ describe("POST /api/v1/registrations — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row?.userAgent).toBe("vitest-agent/1.0");
     expect(row?.submissionIp).toBeTruthy();
   });
@@ -100,7 +100,7 @@ describe("POST /api/v1/registrations — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row?.contactConsent).toBe(false);
   });
 });
@@ -138,7 +138,7 @@ describe("POST /api/v1/registrations — validation", () => {
   it("does not persist a row when validation fails", async () => {
     testApp = await buildTestApp();
     await testApp.app.inject({ method: "POST", url: URL, payload: { email: "nope" } });
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("accepts an expedition not in the known list — the field is deliberately flexible", async () => {
@@ -174,7 +174,7 @@ describe("POST /api/v1/registrations — email", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row?.notificationSentAt).toBeTruthy();
     expect(row?.autoresponseSentAt).toBeTruthy();
     expect(row?.emailError).toBeNull();
@@ -192,7 +192,7 @@ describe("POST /api/v1/registrations — email", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row?.notificationSentAt).toBeNull();
     expect(row?.autoresponseSentAt).toBeTruthy(); // the other email still went out
     expect(row?.emailError).toContain("SMTP connection refused");
@@ -210,7 +210,7 @@ describe("POST /api/v1/registrations — email", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await testApp.app.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row?.notificationSentAt).toBeTruthy();
     expect(row?.autoresponseSentAt).toBeNull();
     expect(row?.emailError).toContain("mailbox full");
@@ -228,7 +228,7 @@ describe("POST /api/v1/registrations — spam handling", () => {
 
     expect(response.statusCode).toBe(201);
     expect(response.json().ok).toBe(true);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("persists nothing when the submission completes too quickly", async () => {
@@ -240,7 +240,7 @@ describe("POST /api/v1/registrations — spam handling", () => {
     });
 
     expect(response.statusCode).toBe(201);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("sends no email for a spam submission", async () => {

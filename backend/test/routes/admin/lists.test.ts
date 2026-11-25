@@ -47,9 +47,9 @@ async function body(url: string) {
 }
 
 describe("pagination", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     for (let i = 0; i < 30; i++) {
-      seedRegistration(harness, { name: `Person ${String(i).padStart(2, "0")}`, createdAt: dayIso(i) });
+      await seedRegistration(harness, { name: `Person ${String(i).padStart(2, "0")}`, createdAt: dayIso(i) });
     }
   });
 
@@ -97,10 +97,10 @@ describe("pagination", () => {
 });
 
 describe("sorting", () => {
-  beforeEach(() => {
-    seedRegistration(harness, { name: "Clara", createdAt: dayIso(2) });
-    seedRegistration(harness, { name: "Anton", createdAt: dayIso(0) });
-    seedRegistration(harness, { name: "Bernd", createdAt: dayIso(1) });
+  beforeEach(async () => {
+    await seedRegistration(harness, { name: "Clara", createdAt: dayIso(2) });
+    await seedRegistration(harness, { name: "Anton", createdAt: dayIso(0) });
+    await seedRegistration(harness, { name: "Bernd", createdAt: dayIso(1) });
   });
 
   it("defaults to newest first", async () => {
@@ -149,10 +149,10 @@ describe("sorting", () => {
 });
 
 describe("search", () => {
-  beforeEach(() => {
-    seedRegistration(harness, { name: "Anna Berger", email: "anna@example.at" });
-    seedRegistration(harness, { name: "Felix Huber", email: "felix@example.at" });
-    seedRegistration(harness, { name: "Mara Stein", email: "mara@elsewhere.at", expedition: "Ortler" });
+  beforeEach(async () => {
+    await seedRegistration(harness, { name: "Anna Berger", email: "anna@example.at" });
+    await seedRegistration(harness, { name: "Felix Huber", email: "felix@example.at" });
+    await seedRegistration(harness, { name: "Mara Stein", email: "mara@elsewhere.at", expedition: "Ortler" });
   });
 
   it("matches on any searchable column, case-insensitively", async () => {
@@ -166,7 +166,7 @@ describe("search", () => {
   });
 
   it("treats LIKE's own wildcards as literal characters", async () => {
-    seedRegistration(harness, { name: "100% committed" });
+    await seedRegistration(harness, { name: "100% committed" });
 
     // Without an ESCAPE clause these would match every row instead of one.
     expect((await body("/api/v1/admin/registrations?q=%25")).total).toBe(1);
@@ -179,10 +179,10 @@ describe("search", () => {
 });
 
 describe("date filtering", () => {
-  beforeEach(() => {
-    seedRegistration(harness, { name: "First", createdAt: dayIso(0, 0) });
-    seedRegistration(harness, { name: "Middle", createdAt: dayIso(1, 12) });
-    seedRegistration(harness, { name: "Last", createdAt: dayIso(2, 23) });
+  beforeEach(async () => {
+    await seedRegistration(harness, { name: "First", createdAt: dayIso(0, 0) });
+    await seedRegistration(harness, { name: "Middle", createdAt: dayIso(1, 12) });
+    await seedRegistration(harness, { name: "Last", createdAt: dayIso(2, 23) });
   });
 
   it("includes both bounds in full, whatever time of day", async () => {
@@ -212,7 +212,7 @@ describe("personal origin data", () => {
    * row of every page.
    */
   it("is absent from list rows and present in a detail view", async () => {
-    const seeded = seedRegistration(harness);
+    const seeded = await seedRegistration(harness);
 
     const list = await body("/api/v1/admin/registrations");
     expect(JSON.stringify(list)).not.toContain("203.0.113.9");
@@ -226,7 +226,7 @@ describe("personal origin data", () => {
   });
 
   it("carries the long free-text field on the detail view only", async () => {
-    const seeded = seedRegistration(harness, { message: "a long note" });
+    const seeded = await seedRegistration(harness, { message: "a long note" });
 
     const list = await body("/api/v1/admin/registrations");
     expect(list.items[0].message).toBeUndefined();
@@ -237,11 +237,11 @@ describe("personal origin data", () => {
 
 describe("detail lookups", () => {
   it.each([
-    ["registrations", () => seedRegistration(harness).id],
-    ["feedback", () => seedFeedback(harness).id],
-    ["skill-assessments", () => seedSkillAssessment(harness).id],
+    ["registrations", async () => (await seedRegistration(harness)).id],
+    ["feedback", async () => (await seedFeedback(harness)).id],
+    ["skill-assessments", async () => (await seedSkillAssessment(harness)).id],
   ])("serves one %s record by id", async (path, seed) => {
-    const id = seed();
+    const id = await seed();
     const detail = await body(`/api/v1/admin/${path}/${id}`);
     expect(detail.id).toBe(id);
   });
@@ -260,20 +260,20 @@ describe("detail lookups", () => {
   });
 
   it("writes no audit row for an ordinary submission detail view", async () => {
-    const id = seedRegistration(harness).id;
+    const id = (await seedRegistration(harness)).id;
     await body(`/api/v1/admin/registrations/${id}`);
 
-    const rows = harness.database.db.select().from(auditLog).all();
+    const rows = await harness.database.db.select().from(auditLog);
     // Only the sign-in from beforeEach.
     expect(rows.map((r) => r.action)).toEqual(["admin_login"]);
   });
 });
 
 describe("feedback filters", () => {
-  beforeEach(() => {
-    seedFeedback(harness, { name: "Consented, unpublished", testimonialConsent: true, published: false, rating: "5" });
-    seedFeedback(harness, { name: "Consented, published", testimonialConsent: true, published: true, rating: "4" });
-    seedFeedback(harness, { name: "No consent", testimonialConsent: false, published: false, rating: "3" });
+  beforeEach(async () => {
+    await seedFeedback(harness, { name: "Consented, unpublished", testimonialConsent: true, published: false, rating: "5" });
+    await seedFeedback(harness, { name: "Consented, published", testimonialConsent: true, published: true, rating: "4" });
+    await seedFeedback(harness, { name: "No consent", testimonialConsent: false, published: false, rating: "3" });
   });
 
   it("filters on testimonial consent and published state independently", async () => {
@@ -296,8 +296,8 @@ describe("feedback filters", () => {
 
 describe("registration consent filter", () => {
   it("separates the two", async () => {
-    seedRegistration(harness, { contactConsent: true });
-    seedRegistration(harness, { contactConsent: false });
+    await seedRegistration(harness, { contactConsent: true });
+    await seedRegistration(harness, { contactConsent: false });
 
     expect((await body("/api/v1/admin/registrations?consent=true")).total).toBe(1);
     expect((await body("/api/v1/admin/registrations?consent=false")).total).toBe(1);
@@ -312,7 +312,7 @@ describe("skill assessments", () => {
    * with today's list.
    */
   it("pairs each answer with the label as worded when it was submitted", async () => {
-    const seeded = seedSkillAssessment(harness, {
+    const seeded = await seedSkillAssessment(harness, {
       skills: [true, false],
       skillsLabels: ["Crampons", "Ice axe"],
     });
@@ -349,11 +349,11 @@ describe("the audit log endpoint", () => {
 
 describe("GET /stats", () => {
   it("counts every table, the recent window, and what needs attention", async () => {
-    seedRegistration(harness, { createdAt: new Date().toISOString() });
-    seedRegistration(harness, { createdAt: "2020-01-01T00:00:00.000Z" });
-    seedFeedback(harness, { testimonialConsent: true, published: false });
-    seedFeedback(harness, { testimonialConsent: false, published: false });
-    seedSkillAssessment(harness);
+    await seedRegistration(harness, { createdAt: new Date().toISOString() });
+    await seedRegistration(harness, { createdAt: "2020-01-01T00:00:00.000Z" });
+    await seedFeedback(harness, { testimonialConsent: true, published: false });
+    await seedFeedback(harness, { testimonialConsent: false, published: false });
+    await seedSkillAssessment(harness);
 
     const data = await body("/api/v1/admin/stats");
 
@@ -368,8 +368,8 @@ describe("GET /stats", () => {
   });
 
   it("returns a merged, newest-first activity feed capped at ten", async () => {
-    for (let i = 0; i < 8; i++) seedRegistration(harness, { createdAt: dayIso(i) });
-    for (let i = 0; i < 8; i++) seedFeedback(harness, { createdAt: dayIso(i) });
+    for (let i = 0; i < 8; i++) await seedRegistration(harness, { createdAt: dayIso(i) });
+    for (let i = 0; i < 8; i++) await seedFeedback(harness, { createdAt: dayIso(i) });
 
     const data = await body("/api/v1/admin/stats");
 
@@ -384,10 +384,10 @@ describe("GET /stats", () => {
   it("writes no audit row", async () => {
     await body("/api/v1/admin/stats");
     expect(
-      harness.database.db
+      (await harness.database.db
         .select()
         .from(auditLog)
-        .all()
+        )
         .map((r) => r.action),
     ).toEqual(["admin_login"]);
   });

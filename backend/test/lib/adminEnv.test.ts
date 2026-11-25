@@ -14,7 +14,7 @@ const BASE = {
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
   CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-  DATABASE_URL: ":memory:",
+  DATABASE_URL: "postgres://postgres:postgres@localhost:5432/norbert_test",
 } as const;
 
 /** Everything a production env needs so only the ADMIN_* bits are under test. */
@@ -22,7 +22,7 @@ const PRODUCTION_BASE = {
   NODE_ENV: "production",
   LOG_LEVEL: "info",
   CORS_ALLOWED_ORIGINS: "https://example.at",
-  DATABASE_URL: "file:./data/norbert.sqlite",
+  DATABASE_URL: "postgres://norbert:secret@db.example.at:5432/norbert",
   EMAIL_TRANSPORT: "smtp",
   MAIL_HOST: "smtp.example.at",
   MAIL_FROM: "Norbert <no-reply@example.at>",

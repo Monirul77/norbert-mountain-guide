@@ -10,9 +10,10 @@ import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "../../src/app.js";
 import { parseEnv } from "../../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../../src/db/client.js";
+import { type DatabaseHandle } from "../../src/db/client.js";
 import { createFakeEmailTransport } from "../helpers/fakeEmailTransport.js";
 import { TEST_MEDICAL_ENCRYPTION_KEY } from "../helpers/buildTestApp.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "../helpers/testDatabase.js";
 
 const MEDICAL_SECRET = "has a rare clotting disorder and takes daily anticoagulants";
 
@@ -35,7 +36,7 @@ let database: DatabaseHandle | undefined;
 
 afterEach(async () => {
   await app?.close();
-  database?.close();
+  await database?.close();
   app = undefined;
   database = undefined;
 });
@@ -50,13 +51,13 @@ describe("the real waiver route never logs medical text", () => {
       NODE_ENV: "test",
       LOG_LEVEL: "info",
       CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
       GUIDE_EMAIL: "guide@example.at",
       MAIL_FROM: "Norbert Mountain Guide <no-reply@example.at>",
       MEDICAL_ENCRYPTION_KEY: TEST_MEDICAL_ENCRYPTION_KEY,
     });
 
-    database = openDatabase(":memory:");
+    database = await openTestDatabase();
     const email = createFakeEmailTransport();
     app = await buildApp({ env, database, migrate: true, emailTransport: email, loggerStream: sink });
 
@@ -89,11 +90,11 @@ describe("the real waiver route never logs medical text", () => {
       NODE_ENV: "test",
       LOG_LEVEL: "info",
       CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
       MEDICAL_ENCRYPTION_KEY: TEST_MEDICAL_ENCRYPTION_KEY,
     });
 
-    database = openDatabase(":memory:");
+    database = await openTestDatabase();
     const email = createFakeEmailTransport();
     app = await buildApp({ env, database, migrate: true, emailTransport: email, loggerStream: sink });
 

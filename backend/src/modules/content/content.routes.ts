@@ -117,61 +117,58 @@ export async function registerContentRoutes(
   });
 
   app.get("/api/v1/content/stories", async () => {
-    const rows = app.db
+    const rows = await app.db
       .select()
       .from(stories)
-      .where(and(eq(stories.status, "published"), isNull(stories.deletedAt)))
-      .all();
+      .where(and(eq(stories.status, "published"), isNull(stories.deletedAt)));
     return okEnvelope(rows.map((row) => toStoryPublic(row)));
   });
 
   app.get("/api/v1/content/stories/:id", async (request) => {
     const id = (request.params as { id: string }).id;
-    const row = app.db
+    const [row] = await app.db
       .select()
       .from(stories)
       .where(and(eq(stories.id, id), eq(stories.status, "published"), isNull(stories.deletedAt)))
-      .get();
+      .limit(1);
     if (!row) throw new AppError(404, "NOT_FOUND", "Story not found.");
     return okEnvelope(toStoryPublic(row));
   });
 
   app.get("/api/v1/content/expeditions", async () => {
-    const rows = app.db
+    const rows = await app.db
       .select()
       .from(expeditions)
-      .where(and(eq(expeditions.status, "published"), isNull(expeditions.deletedAt)))
-      .all();
+      .where(and(eq(expeditions.status, "published"), isNull(expeditions.deletedAt)));
     return okEnvelope(rows.map((row) => toExpeditionPublic(row)));
   });
 
   app.get("/api/v1/content/expeditions/:id", async (request) => {
     const id = (request.params as { id: string }).id;
-    const row = app.db
+    const [row] = await app.db
       .select()
       .from(expeditions)
       .where(and(eq(expeditions.id, id), eq(expeditions.status, "published"), isNull(expeditions.deletedAt)))
-      .get();
+      .limit(1);
     if (!row) throw new AppError(404, "NOT_FOUND", "Expedition not found.");
     return okEnvelope(toExpeditionPublic(row));
   });
 
   app.get("/api/v1/content/journey-reports", async () => {
-    const rows = app.db
+    const rows = await app.db
       .select()
       .from(journeyReports)
-      .where(and(eq(journeyReports.status, "published"), isNull(journeyReports.deletedAt)))
-      .all();
+      .where(and(eq(journeyReports.status, "published"), isNull(journeyReports.deletedAt)));
     return okEnvelope(rows.map((row) => toJourneyReportPublic(row)));
   });
 
   app.get("/api/v1/content/journey-reports/:id", async (request) => {
     const id = (request.params as { id: string }).id;
-    const row = app.db
+    const [row] = await app.db
       .select()
       .from(journeyReports)
       .where(and(eq(journeyReports.id, id), eq(journeyReports.status, "published"), isNull(journeyReports.deletedAt)))
-      .get();
+      .limit(1);
     if (!row) throw new AppError(404, "NOT_FOUND", "Journey report not found.");
     return okEnvelope(toJourneyReportPublic(row));
   });
@@ -182,13 +179,13 @@ export function registerAdminContentRoutes(
   uploadDir = DEFAULT_UPLOAD_DIR,
 ): void {
   scope.get("/content/stories", async () => {
-    const rows = scope.db.select().from(stories).where(isNull(stories.deletedAt)).all();
+    const rows = await scope.db.select().from(stories).where(isNull(stories.deletedAt));
     return okEnvelope(rows.map((row) => toStoryPublic(row)));
   });
 
   scope.get("/content/stories/:id", async (request) => {
     const id = parseContentId(request);
-    const row = scope.db.select().from(stories).where(eq(stories.id, id)).get();
+    const [row] = await scope.db.select().from(stories).where(eq(stories.id, id)).limit(1);
     if (!row) throw notFound();
     return okEnvelope(toStoryPublic(row));
   });
@@ -199,11 +196,10 @@ export function registerAdminContentRoutes(
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
     const input = parsed.data;
     const id = input.id ?? randomUUID();
-    scope.db
+    await scope.db
       .insert(stories)
-      .values({ id, createdAt: new Date().toISOString(), ...saveStoryValues(input) })
-      .run();
-    recordAuditLogEntry(scope.db, {
+      .values({ id, createdAt: new Date().toISOString(), ...saveStoryValues(input) });
+    await recordAuditLogEntry(scope.db, {
       tableName: "stories",
       recordId: id,
       action: "create_story",
@@ -218,7 +214,7 @@ export function registerAdminContentRoutes(
     const id = parseContentId(request);
     const parsed = storySchema.partial().safeParse(request.body);
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
-    const row = scope.db.select().from(stories).where(eq(stories.id, id)).get();
+    const [row] = await scope.db.select().from(stories).where(eq(stories.id, id)).limit(1);
     if (!row) throw notFound();
     const next = saveStoryValues(
       storySchema.parse({
@@ -227,8 +223,8 @@ export function registerAdminContentRoutes(
         status: Object.hasOwn(request.body ?? {}, "status") ? parsed.data.status : row.status,
       }),
     );
-    scope.db.update(stories).set(next).where(eq(stories.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(stories).set(next).where(eq(stories.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "stories",
       recordId: id,
       action: "update_story",
@@ -243,8 +239,8 @@ export function registerAdminContentRoutes(
     const id = parseContentId(request);
     const parsed = statusBodySchema.safeParse(request.body);
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
-    scope.db.update(stories).set({ status: parsed.data.status, updatedAt: new Date().toISOString() }).where(eq(stories.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(stories).set({ status: parsed.data.status, updatedAt: new Date().toISOString() }).where(eq(stories.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "stories",
       recordId: id,
       action: "update_story",
@@ -257,14 +253,13 @@ export function registerAdminContentRoutes(
   scope.delete("/content/stories/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
     assertAdminCsrf(request, scope.env);
     const id = parseContentId(request);
-    const row = scope.db.select().from(stories).where(eq(stories.id, id)).get();
+    const [row] = await scope.db.select().from(stories).where(eq(stories.id, id)).limit(1);
     if (!row) throw notFound();
-    scope.db
+    await scope.db
       .update(stories)
       .set({ status: "archived", deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
-      .where(eq(stories.id, id))
-      .run();
-    recordAuditLogEntry(scope.db, {
+      .where(eq(stories.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "stories",
       recordId: id,
       action: "delete_story",
@@ -275,13 +270,13 @@ export function registerAdminContentRoutes(
   });
 
   scope.get("/content/expeditions", async () => {
-    const rows = scope.db.select().from(expeditions).where(isNull(expeditions.deletedAt)).all();
+    const rows = await scope.db.select().from(expeditions).where(isNull(expeditions.deletedAt));
     return okEnvelope(rows.map((row) => toExpeditionPublic(row)));
   });
 
   scope.get("/content/expeditions/:id", async (request) => {
     const id = parseContentId(request);
-    const row = scope.db.select().from(expeditions).where(eq(expeditions.id, id)).get();
+    const [row] = await scope.db.select().from(expeditions).where(eq(expeditions.id, id)).limit(1);
     if (!row) throw notFound();
     return okEnvelope(toExpeditionPublic(row));
   });
@@ -292,11 +287,10 @@ export function registerAdminContentRoutes(
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
     const input = parsed.data;
     const id = input.id ?? randomUUID();
-    scope.db
+    await scope.db
       .insert(expeditions)
-      .values({ id, createdAt: new Date().toISOString(), ...saveExpeditionValues(input) })
-      .run();
-    recordAuditLogEntry(scope.db, {
+      .values({ id, createdAt: new Date().toISOString(), ...saveExpeditionValues(input) });
+    await recordAuditLogEntry(scope.db, {
       tableName: "expeditions",
       recordId: id,
       action: "create_expedition",
@@ -311,7 +305,7 @@ export function registerAdminContentRoutes(
     const id = parseContentId(request);
     const parsed = expeditionSchema.partial().safeParse(request.body);
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
-    const row = scope.db.select().from(expeditions).where(eq(expeditions.id, id)).get();
+    const [row] = await scope.db.select().from(expeditions).where(eq(expeditions.id, id)).limit(1);
     if (!row) throw notFound();
     const next = saveExpeditionValues(
       expeditionSchema.parse({
@@ -320,8 +314,8 @@ export function registerAdminContentRoutes(
         status: Object.hasOwn(request.body ?? {}, "status") ? parsed.data.status : row.status,
       }),
     );
-    scope.db.update(expeditions).set(next).where(eq(expeditions.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(expeditions).set(next).where(eq(expeditions.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "expeditions",
       recordId: id,
       action: "update_expedition",
@@ -336,8 +330,8 @@ export function registerAdminContentRoutes(
     const id = parseContentId(request);
     const parsed = statusBodySchema.safeParse(request.body);
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
-    scope.db.update(expeditions).set({ status: parsed.data.status, updatedAt: new Date().toISOString() }).where(eq(expeditions.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(expeditions).set({ status: parsed.data.status, updatedAt: new Date().toISOString() }).where(eq(expeditions.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "expeditions",
       recordId: id,
       action: "update_expedition",
@@ -350,10 +344,10 @@ export function registerAdminContentRoutes(
   scope.delete("/content/expeditions/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
     assertAdminCsrf(request, scope.env);
     const id = parseContentId(request);
-    const row = scope.db.select().from(expeditions).where(eq(expeditions.id, id)).get();
+    const [row] = await scope.db.select().from(expeditions).where(eq(expeditions.id, id)).limit(1);
     if (!row) throw notFound();
-    scope.db.update(expeditions).set({ status: "archived", deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }).where(eq(expeditions.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(expeditions).set({ status: "archived", deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }).where(eq(expeditions.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "expeditions",
       recordId: id,
       action: "delete_expedition",
@@ -364,13 +358,13 @@ export function registerAdminContentRoutes(
   });
 
   scope.get("/content/journey-reports", async () => {
-    const rows = scope.db.select().from(journeyReports).where(isNull(journeyReports.deletedAt)).all();
+    const rows = await scope.db.select().from(journeyReports).where(isNull(journeyReports.deletedAt));
     return okEnvelope(rows.map((row) => toJourneyReportPublic(row)));
   });
 
   scope.get("/content/journey-reports/:id", async (request) => {
     const id = parseContentId(request);
-    const row = scope.db.select().from(journeyReports).where(eq(journeyReports.id, id)).get();
+    const [row] = await scope.db.select().from(journeyReports).where(eq(journeyReports.id, id)).limit(1);
     if (!row) throw notFound();
     return okEnvelope(toJourneyReportPublic(row));
   });
@@ -381,11 +375,10 @@ export function registerAdminContentRoutes(
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
     const input = parsed.data;
     const id = input.id ?? randomUUID();
-    scope.db
+    await scope.db
       .insert(journeyReports)
-      .values({ id, createdAt: new Date().toISOString(), ...saveJourneyReportValues(input) })
-      .run();
-    recordAuditLogEntry(scope.db, {
+      .values({ id, createdAt: new Date().toISOString(), ...saveJourneyReportValues(input) });
+    await recordAuditLogEntry(scope.db, {
       tableName: "journey_reports",
       recordId: id,
       action: "create_journey_report",
@@ -400,7 +393,7 @@ export function registerAdminContentRoutes(
     const id = parseContentId(request);
     const parsed = journeyReportSchema.partial().safeParse(request.body);
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
-    const row = scope.db.select().from(journeyReports).where(eq(journeyReports.id, id)).get();
+    const [row] = await scope.db.select().from(journeyReports).where(eq(journeyReports.id, id)).limit(1);
     if (!row) throw notFound();
     const next = saveJourneyReportValues(
       journeyReportSchema.parse({
@@ -409,8 +402,8 @@ export function registerAdminContentRoutes(
         status: Object.hasOwn(request.body ?? {}, "status") ? parsed.data.status : row.status,
       }),
     );
-    scope.db.update(journeyReports).set(next).where(eq(journeyReports.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(journeyReports).set(next).where(eq(journeyReports.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "journey_reports",
       recordId: id,
       action: "update_journey_report",
@@ -425,8 +418,8 @@ export function registerAdminContentRoutes(
     const id = parseContentId(request);
     const parsed = statusBodySchema.safeParse(request.body);
     if (!parsed.success) throw validationErrorFromZod(parsed.error);
-    scope.db.update(journeyReports).set({ status: parsed.data.status, updatedAt: new Date().toISOString() }).where(eq(journeyReports.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(journeyReports).set({ status: parsed.data.status, updatedAt: new Date().toISOString() }).where(eq(journeyReports.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "journey_reports",
       recordId: id,
       action: "update_journey_report",
@@ -439,10 +432,10 @@ export function registerAdminContentRoutes(
   scope.delete("/content/journey-reports/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
     assertAdminCsrf(request, scope.env);
     const id = parseContentId(request);
-    const row = scope.db.select().from(journeyReports).where(eq(journeyReports.id, id)).get();
+    const [row] = await scope.db.select().from(journeyReports).where(eq(journeyReports.id, id)).limit(1);
     if (!row) throw notFound();
-    scope.db.update(journeyReports).set({ status: "archived", deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }).where(eq(journeyReports.id, id)).run();
-    recordAuditLogEntry(scope.db, {
+    await scope.db.update(journeyReports).set({ status: "archived", deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }).where(eq(journeyReports.id, id));
+    await recordAuditLogEntry(scope.db, {
       tableName: "journey_reports",
       recordId: id,
       action: "delete_journey_report",
@@ -476,7 +469,7 @@ export function registerAdminContentRoutes(
     const filename = `${randomUUID()}.${extension}`;
     await writeFile(resolve(uploadDir, filename), buffer, { flag: "wx" });
 
-    recordAuditLogEntry(scope.db, {
+    await recordAuditLogEntry(scope.db, {
       tableName: "content_images",
       recordId: filename,
       action: "upload_content_image",

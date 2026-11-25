@@ -53,7 +53,7 @@ export function registerAdminWriteRoutes(app: FastifyInstance): void {
     }
     const { published } = parsed.data;
 
-    const row = app.db
+    const [row] = await app.db
       .select({
         id: feedbackSubmissions.id,
         testimonialConsent: feedbackSubmissions.testimonialConsent,
@@ -61,7 +61,7 @@ export function registerAdminWriteRoutes(app: FastifyInstance): void {
       })
       .from(feedbackSubmissions)
       .where(eq(feedbackSubmissions.id, id))
-      .get();
+      .limit(1);
 
     if (!row) throw notFound();
 
@@ -89,13 +89,12 @@ export function registerAdminWriteRoutes(app: FastifyInstance): void {
       return okEnvelope({ id: row.id, published: row.published, changed: false });
     }
 
-    app.db
+    await app.db
       .update(feedbackSubmissions)
       .set({ published })
-      .where(eq(feedbackSubmissions.id, id))
-      .run();
+      .where(eq(feedbackSubmissions.id, id));
 
-    recordAuditLogEntry(app.db, {
+    await recordAuditLogEntry(app.db, {
       tableName: "feedback_submissions",
       recordId: id,
       action: published ? "publish_testimonial" : "unpublish_testimonial",

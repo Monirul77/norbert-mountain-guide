@@ -3,7 +3,7 @@
  *
  * LAYER 1 — the projections. Each `*Columns` object is handed straight to
  * Drizzle's `.select()`, so the columns not named here are never read out of
- * SQLite at all. That matters beyond tidiness: `waivers.pdf_bytes` is an
+ * Postgres at all. That matters beyond tidiness: `waivers.pdf_bytes` is an
  * in-row BLOB, so a hundred-row list page built from `select()` would pull a
  * hundred signed PDFs into process memory on the way to a response that does
  * not mention them.

@@ -55,7 +55,10 @@ export function todayIsoDate(): string {
  * erased. `asOfDate` is injectable for tests; production always passes
  * today's date.
  */
-export function findRetentionCandidates(db: Database_, asOfDate: string): RetentionCandidate[] {
+export async function findRetentionCandidates(
+  db: Database_,
+  asOfDate: string,
+): Promise<RetentionCandidate[]> {
   return db
     .select({
       id: waivers.id,
@@ -65,20 +68,19 @@ export function findRetentionCandidates(db: Database_, asOfDate: string): Retent
     .from(waivers)
     .where(
       and(eq(waivers.medicalPresent, true), isNull(waivers.erasedAt), lte(waivers.retentionUntil, asOfDate)),
-    )
-    .all();
+    );
 }
 
 /** Erases every candidate's medical data, returning how many rows were actually changed. */
-export function applyRetentionErasure(
+export async function applyRetentionErasure(
   db: Database_,
   candidates: RetentionCandidate[],
   actor: string,
   reason: string,
-): number {
+): Promise<number> {
   let erased = 0;
   for (const candidate of candidates) {
-    const result = eraseWaiverMedical(db, candidate.id, actor, reason);
+    const result = await eraseWaiverMedical(db, candidate.id, actor, reason);
     if (result.status === "erased") erased += 1;
   }
   return erased;
@@ -101,13 +103,13 @@ function parseArgs(argv: string[]): RetentionCliArgs {
   };
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const env = parseEnv();
   const handle = openDatabase(env.DATABASE_URL);
 
   try {
-    const candidates = findRetentionCandidates(handle.db, todayIsoDate());
+    const candidates = await findRetentionCandidates(handle.db, todayIsoDate());
 
     if (candidates.length === 0) {
       console.log("No waivers are past their medical-data retention window.");
@@ -132,10 +134,10 @@ function main(): void {
       return;
     }
 
-    const erased = applyRetentionErasure(handle.db, candidates, args.actor, args.reason);
+    const erased = await applyRetentionErasure(handle.db, candidates, args.actor, args.reason);
     console.log(`\nErased medical data on ${erased} of ${candidates.length} candidate(s).`);
   } finally {
-    handle.close();
+    await handle.close();
   }
 }
 
@@ -143,5 +145,5 @@ function main(): void {
 // development, `node dist/jobs/retention.js` in production), not when
 // imported for its exported functions by tests.
 if (process.argv[1] && /retention\.(ts|js)$/.test(process.argv[1])) {
-  main();
+  void main();
 }

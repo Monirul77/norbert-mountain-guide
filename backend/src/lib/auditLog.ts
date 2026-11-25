@@ -54,11 +54,9 @@ export const AUDIT_ACTIONS = [
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
-export function recordAuditLogEntry(
+export async function recordAuditLogEntry(
   db: Database_,
   entry: Omit<NewAuditLogEntry, "id" | "at" | "action"> & { action: AuditAction },
-): void {
-  db.insert(auditLog)
-    .values({ id: randomUUID(), ...entry })
-    .run();
+): Promise<void> {
+  await db.insert(auditLog).values({ id: randomUUID(), ...entry });
 }

@@ -172,7 +172,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const database = options.database ?? openDatabase(env.DATABASE_URL);
 
   if (options.migrate ?? env.NODE_ENV !== "production") {
-    runMigrations(database.db);
+    await runMigrations(database.db, {
+      // Tests give each app its own Postgres schema; the migration
+      // bookkeeping has to live there too, or the second app in a run would
+      // see every migration as already applied and get no tables.
+      ...(database.schema ? { migrationsSchema: database.schema } : {}),
+    });
   }
 
   // Nodemailer's transport is lazy — constructing it never opens a network
@@ -187,7 +192,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   app.addHook("onClose", async () => {
     // Only close what we opened; a caller-supplied handle stays the caller's.
-    if (ownsDatabase) database.close();
+    if (ownsDatabase) await database.close();
     if (ownsEmailTransport) await emailTransport.close?.();
   });
 
@@ -308,14 +313,14 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   app.get("/readyz", async (_request, reply) => {
     try {
-      checkDatabase(database.db);
+      await checkDatabase(database.db);
     } catch (error) {
       app.log.error({ err: error }, "database readiness check failed");
       return reply.status(503).send({
         ok: false,
         status: "unavailable",
         checks: {
-          database: { status: "error", message: "SQLite is unreachable or not migrated." },
+          database: { status: "error", message: "PostgreSQL is unreachable or not migrated." },
         },
       });
     }
@@ -324,7 +329,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       ok: true,
       status: "ready",
       checks: {
-        database: { status: "ok", message: `SQLite reachable at ${database.path}` },
+        // `database.url` has its password redacted — see redactUrl().
+        database: { status: "ok", message: `PostgreSQL reachable at ${database.url}` },
       },
     };
   });

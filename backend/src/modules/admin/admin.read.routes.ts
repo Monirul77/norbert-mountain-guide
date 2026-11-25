@@ -9,7 +9,7 @@
  *
  *   1. COLUMNS ARE PROJECTED, NOT FILTERED. Every query names its columns via
  *      an object from admin.serializers.ts, so the encrypted medical columns
- *      and the in-row PDF blob are never read out of SQLite at all. The
+ *      and the in-row PDF blob are never read out of Postgres at all. The
  *      serializers are the second layer, not the only one.
  *   2. SORT IS A MAP LOOKUP. `?sort=` never reaches SQL as text; it selects a
  *      Drizzle column from a per-table allowlist, or is rejected. Everything
@@ -21,7 +21,7 @@
  */
 import { and, asc, desc, eq, gte, lte, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import type { AnySQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { FastifyInstance } from "fastify";
 
 import type { Database_ } from "../../db/client.js";
@@ -76,7 +76,7 @@ const RECENT_WINDOW_DAYS = 7;
 /** How many submissions the overview's activity feed carries. */
 const RECENT_FEED_SIZE = 10;
 
-type SortAllowlist = Record<string, AnySQLiteColumn>;
+type SortAllowlist = Record<string, AnyPgColumn>;
 
 /* ------------------------------------------------------ query helpers --- */
 
@@ -124,7 +124,7 @@ function orderBy(query: AdminListQuery, allowed: SortAllowlist, fallback: string
  * rather than comparing against the bare date, which would exclude the whole
  * of the final day.
  */
-function dateRange(column: AnySQLiteColumn, query: AdminListQuery): SQL[] {
+function dateRange(column: AnyPgColumn, query: AdminListQuery): SQL[] {
   const clauses: SQL[] = [];
   if (query.from) clauses.push(gte(column, `${query.from}T00:00:00.000Z`));
   if (query.to) clauses.push(lte(column, `${query.to}T23:59:59.999Z`));
@@ -134,33 +134,44 @@ function dateRange(column: AnySQLiteColumn, query: AdminListQuery): SQL[] {
 /**
  * Case-insensitive "contains" across the columns a table lets you search.
  *
+ * `ilike`, not `like`: SQLite's LIKE is case-insensitive for ASCII by
+ * default, Postgres's is not. Plain LIKE here would have quietly turned
+ * every admin search into a case-sensitive one — the same query, the same
+ * index, and fewer results than before.
+ *
  * The term is escaped and the comparison carries an explicit ESCAPE clause,
  * so a search for "100%" or "a_b" looks for those characters instead of
  * silently turning into a wildcard. The pattern is still a bound parameter —
  * nothing here is string-built SQL.
  */
-function search(query: AdminListQuery, columns: AnySQLiteColumn[]): SQL | undefined {
+function search(query: AdminListQuery, columns: AnyPgColumn[]): SQL | undefined {
   const term = query.q?.trim();
   if (!term) return undefined;
 
   const pattern = `%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
   // `'\\'` in this template literal is a single backslash in the emitted SQL.
-  const clauses = columns.map((column) => sql`${column} like ${pattern} escape '\\'`);
+  const clauses = columns.map((column) => sql`${column} ilike ${pattern} escape '\\'`);
   return clauses.length === 1 ? clauses[0] : or(...clauses);
 }
 
 /** `?flag=true|false` as a condition, or undefined when the filter is absent. */
-function booleanFilter(column: AnySQLiteColumn, value: "true" | "false" | undefined) {
+function booleanFilter(column: AnyPgColumn, value: "true" | "false" | undefined) {
   if (value === undefined) return undefined;
   return eq(column, value === "true");
 }
 
-function countRows(db: Database_, table: SQLiteTable, where: SQL | undefined): number {
-  const row = db
-    .select({ n: sql<number>`count(*)` })
+async function countRows(
+  db: Database_,
+  table: PgTable,
+  where: SQL | undefined,
+): Promise<number> {
+  // `::int` because Postgres types count(*) as bigint, which node-postgres
+  // hands back as a string — without the cast `total` would be text and the
+  // page arithmetic in `page()` would concatenate instead of divide.
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
     .from(table)
-    .where(where)
-    .get();
+    .where(where);
   return row?.n ?? 0;
 }
 
@@ -194,17 +205,17 @@ function offset(query: AdminListQuery): number {
  * (waiver, session, day) rather than just (waiver, day): a second sign-in is
  * a genuinely separate access worth recording.
  */
-function auditWaiverAccess(
+async function auditWaiverAccess(
   db: Database_,
   waiverId: string,
   action: Extract<AuditAction, "view_waiver" | "download_waiver_pdf">,
   actor: string,
   sessionId: string,
-): void {
+): Promise<void> {
   const reason = auditReason(sessionId);
   const day = new Date().toISOString().slice(0, 10);
 
-  const existing = db
+  const [existing] = await db
     .select({ id: auditLog.id })
     .from(auditLog)
     .where(
@@ -217,11 +228,11 @@ function auditWaiverAccess(
         lte(auditLog.at, `${day}T23:59:59.999Z`),
       ),
     )
-    .get();
+    .limit(1);
 
   if (existing) return;
 
-  recordAuditLogEntry(db, {
+  await recordAuditLogEntry(db, {
     tableName: "waivers",
     recordId: waiverId,
     action,
@@ -270,23 +281,29 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
   app.get("/stats", ADMIN_ROUTE_OPTIONS, async () => {
     const since = new Date(Date.now() - RECENT_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-    const counts = {
-      registrations: countRows(app.db, registrations, undefined),
-      feedback: countRows(app.db, feedbackSubmissions, undefined),
-      skillAssessments: countRows(app.db, skillAssessments, undefined),
-      waivers: countRows(app.db, waivers, undefined),
-    };
-
-    const lastSevenDays = {
-      registrations: countRows(app.db, registrations, gte(registrations.createdAt, since)),
-      feedback: countRows(app.db, feedbackSubmissions, gte(feedbackSubmissions.createdAt, since)),
-      skillAssessments: countRows(app.db, skillAssessments, gte(skillAssessments.createdAt, since)),
-      waivers: countRows(app.db, waivers, gte(waivers.signedAt, since)),
-    };
-
-    const attention = {
+    const [
+      totalRegistrations,
+      totalFeedback,
+      totalSkillAssessments,
+      totalWaivers,
+      recentRegistrations,
+      recentFeedback,
+      recentSkillAssessments,
+      recentWaivers,
+      pendingTestimonials,
+      waiversWithMedicalNotes,
+      waiversPastRetention,
+    ] = await Promise.all([
+      countRows(app.db, registrations, undefined),
+      countRows(app.db, feedbackSubmissions, undefined),
+      countRows(app.db, skillAssessments, undefined),
+      countRows(app.db, waivers, undefined),
+      countRows(app.db, registrations, gte(registrations.createdAt, since)),
+      countRows(app.db, feedbackSubmissions, gte(feedbackSubmissions.createdAt, since)),
+      countRows(app.db, skillAssessments, gte(skillAssessments.createdAt, since)),
+      countRows(app.db, waivers, gte(waivers.signedAt, since)),
       // The queue this portal exists to clear: consented and not yet live.
-      pendingTestimonials: countRows(
+      countRows(
         app.db,
         feedbackSubmissions,
         and(
@@ -294,12 +311,32 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
           eq(feedbackSubmissions.published, false),
         ),
       ),
-      waiversWithMedicalNotes: countRows(app.db, waivers, eq(waivers.medicalPresent, true)),
-      waiversPastRetention: countRows(
+      countRows(app.db, waivers, eq(waivers.medicalPresent, true)),
+      countRows(
         app.db,
         waivers,
         and(lte(waivers.retentionUntil, new Date().toISOString().slice(0, 10)), eq(waivers.medicalPresent, true)),
       ),
+    ]);
+
+    const counts = {
+      registrations: totalRegistrations,
+      feedback: totalFeedback,
+      skillAssessments: totalSkillAssessments,
+      waivers: totalWaivers,
+    };
+
+    const lastSevenDays = {
+      registrations: recentRegistrations,
+      feedback: recentFeedback,
+      skillAssessments: recentSkillAssessments,
+      waivers: recentWaivers,
+    };
+
+    const attention = {
+      pendingTestimonials,
+      waiversWithMedicalNotes,
+      waiversPastRetention,
     };
 
     /*
@@ -308,43 +345,43 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
      * here rather than as a UNION — four tiny indexed queries read better
      * than one query that has to agree on a column list.
      */
+    const [recentRegistrationRows, recentFeedbackRows, recentSkillRows, recentWaiverRows] =
+      await Promise.all([
+        app.db
+          .select({ id: registrations.id, at: registrations.createdAt, name: registrations.name })
+          .from(registrations)
+          .orderBy(desc(registrations.createdAt))
+          .limit(RECENT_FEED_SIZE),
+        app.db
+          .select({
+            id: feedbackSubmissions.id,
+            at: feedbackSubmissions.createdAt,
+            name: feedbackSubmissions.name,
+          })
+          .from(feedbackSubmissions)
+          .orderBy(desc(feedbackSubmissions.createdAt))
+          .limit(RECENT_FEED_SIZE),
+        app.db
+          .select({
+            id: skillAssessments.id,
+            at: skillAssessments.createdAt,
+            name: skillAssessments.name,
+          })
+          .from(skillAssessments)
+          .orderBy(desc(skillAssessments.createdAt))
+          .limit(RECENT_FEED_SIZE),
+        app.db
+          .select({ id: waivers.id, at: waivers.signedAt, name: waivers.participantName })
+          .from(waivers)
+          .orderBy(desc(waivers.signedAt))
+          .limit(RECENT_FEED_SIZE),
+      ]);
+
     const recent = [
-      ...app.db
-        .select({ id: registrations.id, at: registrations.createdAt, name: registrations.name })
-        .from(registrations)
-        .orderBy(desc(registrations.createdAt))
-        .limit(RECENT_FEED_SIZE)
-        .all()
-        .map((row) => ({ type: "registration" as const, ...row })),
-      ...app.db
-        .select({
-          id: feedbackSubmissions.id,
-          at: feedbackSubmissions.createdAt,
-          name: feedbackSubmissions.name,
-        })
-        .from(feedbackSubmissions)
-        .orderBy(desc(feedbackSubmissions.createdAt))
-        .limit(RECENT_FEED_SIZE)
-        .all()
-        .map((row) => ({ type: "feedback" as const, ...row })),
-      ...app.db
-        .select({
-          id: skillAssessments.id,
-          at: skillAssessments.createdAt,
-          name: skillAssessments.name,
-        })
-        .from(skillAssessments)
-        .orderBy(desc(skillAssessments.createdAt))
-        .limit(RECENT_FEED_SIZE)
-        .all()
-        .map((row) => ({ type: "skillAssessment" as const, ...row })),
-      ...app.db
-        .select({ id: waivers.id, at: waivers.signedAt, name: waivers.participantName })
-        .from(waivers)
-        .orderBy(desc(waivers.signedAt))
-        .limit(RECENT_FEED_SIZE)
-        .all()
-        .map((row) => ({ type: "waiver" as const, ...row })),
+      ...recentRegistrationRows.map((row) => ({ type: "registration" as const, ...row })),
+      ...recentFeedbackRows.map((row) => ({ type: "feedback" as const, ...row })),
+      ...recentSkillRows.map((row) => ({ type: "skillAssessment" as const, ...row })),
+      ...recentWaiverRows.map((row) => ({ type: "waiver" as const, ...row })),
     ]
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
       .slice(0, RECENT_FEED_SIZE);
@@ -366,25 +403,26 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
       ),
     );
 
-    const items = app.db
-      .select(registrationListColumns)
-      .from(registrations)
-      .where(where)
-      .orderBy(orderBy(query, REGISTRATION_SORTS, "createdAt"))
-      .limit(query.pageSize)
-      .offset(offset(query))
-      .all()
-      .map(toRegistrationListItem);
+    const [rows, total] = await Promise.all([
+      app.db
+        .select(registrationListColumns)
+        .from(registrations)
+        .where(where)
+        .orderBy(orderBy(query, REGISTRATION_SORTS, "createdAt"))
+        .limit(query.pageSize)
+        .offset(offset(query)),
+      countRows(app.db, registrations, where),
+    ]);
 
-    return page(items, countRows(app.db, registrations, where), query);
+    return page(rows.map(toRegistrationListItem), total, query);
   });
 
   app.get("/registrations/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
-    const row = app.db
+    const [row] = await app.db
       .select(registrationDetailColumns)
       .from(registrations)
       .where(eq(registrations.id, parseId(request)))
-      .get();
+      .limit(1);
     if (!row) throw notFound();
     return okEnvelope(toRegistrationDetail(row));
   });
@@ -406,25 +444,26 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
 
     const where = and(...dateRange(feedbackSubmissions.createdAt, query), ...optional);
 
-    const items = app.db
-      .select(feedbackListColumns)
-      .from(feedbackSubmissions)
-      .where(where)
-      .orderBy(orderBy(query, FEEDBACK_SORTS, "createdAt"))
-      .limit(query.pageSize)
-      .offset(offset(query))
-      .all()
-      .map(toFeedbackListItem);
+    const [rows, total] = await Promise.all([
+      app.db
+        .select(feedbackListColumns)
+        .from(feedbackSubmissions)
+        .where(where)
+        .orderBy(orderBy(query, FEEDBACK_SORTS, "createdAt"))
+        .limit(query.pageSize)
+        .offset(offset(query)),
+      countRows(app.db, feedbackSubmissions, where),
+    ]);
 
-    return page(items, countRows(app.db, feedbackSubmissions, where), query);
+    return page(rows.map(toFeedbackListItem), total, query);
   });
 
   app.get("/feedback/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
-    const row = app.db
+    const [row] = await app.db
       .select(feedbackDetailColumns)
       .from(feedbackSubmissions)
       .where(eq(feedbackSubmissions.id, parseId(request)))
-      .get();
+      .limit(1);
     if (!row) throw notFound();
     return okEnvelope(toFeedbackDetail(row));
   });
@@ -438,25 +477,26 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
     );
     const where = and(...dateRange(skillAssessments.createdAt, query), ...optional);
 
-    const items = app.db
-      .select(skillAssessmentListColumns)
-      .from(skillAssessments)
-      .where(where)
-      .orderBy(orderBy(query, SKILL_ASSESSMENT_SORTS, "createdAt"))
-      .limit(query.pageSize)
-      .offset(offset(query))
-      .all()
-      .map(toSkillAssessmentListItem);
+    const [rows, total] = await Promise.all([
+      app.db
+        .select(skillAssessmentListColumns)
+        .from(skillAssessments)
+        .where(where)
+        .orderBy(orderBy(query, SKILL_ASSESSMENT_SORTS, "createdAt"))
+        .limit(query.pageSize)
+        .offset(offset(query)),
+      countRows(app.db, skillAssessments, where),
+    ]);
 
-    return page(items, countRows(app.db, skillAssessments, where), query);
+    return page(rows.map(toSkillAssessmentListItem), total, query);
   });
 
   app.get("/skill-assessments/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
-    const row = app.db
+    const [row] = await app.db
       .select(skillAssessmentDetailColumns)
       .from(skillAssessments)
       .where(eq(skillAssessments.id, parseId(request)))
-      .get();
+      .limit(1);
     if (!row) throw notFound();
     return okEnvelope(toSkillAssessmentDetail(row));
   });
@@ -474,17 +514,18 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
 
     const where = and(...dateRange(waivers.signedAt, query), ...optional);
 
-    const items = app.db
-      .select(waiverListColumns)
-      .from(waivers)
-      .where(where)
-      .orderBy(orderBy(query, WAIVER_SORTS, "signedAt"))
-      .limit(query.pageSize)
-      .offset(offset(query))
-      .all()
-      .map(toWaiverListItem);
+    const [rows, total] = await Promise.all([
+      app.db
+        .select(waiverListColumns)
+        .from(waivers)
+        .where(where)
+        .orderBy(orderBy(query, WAIVER_SORTS, "signedAt"))
+        .limit(query.pageSize)
+        .offset(offset(query)),
+      countRows(app.db, waivers, where),
+    ]);
 
-    return page(items, countRows(app.db, waivers, where), query);
+    return page(rows.map(toWaiverListItem), total, query);
   });
 
   /*
@@ -497,10 +538,20 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
    */
   app.get("/waivers/:id", ADMIN_ROUTE_OPTIONS, async (request) => {
     const id = parseId(request);
-    const row = app.db.select(waiverDetailColumns).from(waivers).where(eq(waivers.id, id)).get();
+    const [row] = await app.db
+      .select(waiverDetailColumns)
+      .from(waivers)
+      .where(eq(waivers.id, id))
+      .limit(1);
     if (!row) throw notFound();
 
-    auditWaiverAccess(app.db, id, "view_waiver", app.env.ADMIN_USERNAME, adminSessionOf(request).id);
+    await auditWaiverAccess(
+      app.db,
+      id,
+      "view_waiver",
+      app.env.ADMIN_USERNAME,
+      adminSessionOf(request).id,
+    );
 
     return okEnvelope(toWaiverDetail(row));
   });
@@ -513,18 +564,18 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
    */
   app.get("/waivers/:id/pdf", ADMIN_ROUTE_OPTIONS, async (request, reply) => {
     const id = parseId(request);
-    const row = app.db
+    const [row] = await app.db
       .select({ pdfBytes: waivers.pdfBytes, pdfSha256: waivers.pdfSha256 })
       .from(waivers)
       .where(eq(waivers.id, id))
-      .get();
+      .limit(1);
 
     if (!row) throw notFound();
     if (!row.pdfBytes) {
       throw new AppError(404, "NOT_FOUND", "This waiver has no stored PDF.");
     }
 
-    auditWaiverAccess(
+    await auditWaiverAccess(
       app.db,
       id,
       "download_waiver_pdf",
@@ -561,16 +612,17 @@ export function registerAdminReadRoutes(app: FastifyInstance): void {
 
     const where = and(...dateRange(auditLog.at, query), ...optional);
 
-    const items = app.db
-      .select(auditListColumns)
-      .from(auditLog)
-      .where(where)
-      .orderBy(orderBy(query, AUDIT_SORTS, "at"))
-      .limit(query.pageSize)
-      .offset(offset(query))
-      .all()
-      .map(toAuditListItem);
+    const [rows, total] = await Promise.all([
+      app.db
+        .select(auditListColumns)
+        .from(auditLog)
+        .where(where)
+        .orderBy(orderBy(query, AUDIT_SORTS, "at"))
+        .limit(query.pageSize)
+        .offset(offset(query)),
+      countRows(app.db, auditLog, where),
+    ]);
 
-    return page(items, countRows(app.db, auditLog, where), query);
+    return page(rows.map(toAuditListItem), total, query);
   });
 }

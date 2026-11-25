@@ -24,6 +24,7 @@ import {
   TEST_ADMIN_STATIC_DIR,
   type TestApp,
 } from "../../helpers/buildTestApp.js";
+import { TEST_DATABASE_URL } from "../../helpers/testDatabase.js";
 
 let harness: TestApp;
 
@@ -291,7 +292,7 @@ describe("where the files are looked for", () => {
   it("resolves a relative ADMIN_STATIC_DIR against the package root", () => {
     const env = parseEnv({
       NODE_ENV: "test",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
       ADMIN_STATIC_DIR: "public",
     });
 
@@ -314,7 +315,7 @@ describe("where the files are looked for", () => {
     const absolute = resolve(import.meta.dirname, "../../fixtures/admin-static");
     const env = parseEnv({
       NODE_ENV: "test",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
       ADMIN_STATIC_DIR: absolute,
     });
 
@@ -331,7 +332,7 @@ describe("where the files are looked for", () => {
       ...(await adminEnv({ ADMIN_STATIC_DIR: "does-not-exist" })),
       NODE_ENV: "test",
       LOG_LEVEL: "silent",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
     });
 
     await expect(buildApp({ env, migrate: true })).rejects.toThrow(

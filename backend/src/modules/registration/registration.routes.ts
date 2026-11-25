@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 
+import { insertedRow } from "../../db/client.js";
 import { registrations } from "../../db/schema.js";
 import { buildRegistrationEmails } from "../../lib/email/templates/registration.js";
 import { sendTransactionalEmails } from "../../lib/email/index.js";
@@ -45,39 +46,39 @@ export function registerRegistrationRoutes(app: FastifyInstance): void {
 
       const domain = toRegistrationDomain(wire);
 
-      const row = app.db
-        .insert(registrations)
-        .values({
-          id,
-          createdAt: submittedAt,
-          submissionIp: request.ip,
-          userAgent: getUserAgent(request),
-          name: domain.name,
-          email: domain.email,
-          phone: domain.phone,
-          expedition: domain.expedition,
-          preferredDates: domain.preferredDates,
-          groupSize: domain.groupSize,
-          experienceLevel: domain.experienceLevel,
-          message: domain.message,
-          contactConsent: domain.contactConsent,
-        })
-        .returning()
-        .get();
+      const row = insertedRow(
+        await app.db
+          .insert(registrations)
+          .values({
+            id,
+            createdAt: submittedAt,
+            submissionIp: request.ip,
+            userAgent: getUserAgent(request),
+            name: domain.name,
+            email: domain.email,
+            phone: domain.phone,
+            expedition: domain.expedition,
+            preferredDates: domain.preferredDates,
+            groupSize: domain.groupSize,
+            experienceLevel: domain.experienceLevel,
+            message: domain.message,
+            contactConsent: domain.contactConsent,
+          })
+          .returning(),
+      );
 
       const { guide, user } = buildRegistrationEmails(domain, { submittedAt: row.createdAt }, app.env);
       const outcomes = await sendTransactionalEmails(app.email, request.log, [guide, user]);
       const [guideOutcome, userOutcome] = outcomes;
 
-      app.db
+      await app.db
         .update(registrations)
         .set({
           notificationSentAt: guideOutcome?.ok ? new Date().toISOString() : null,
           autoresponseSentAt: userOutcome?.ok ? new Date().toISOString() : null,
           emailError: summarizeEmailFailures(outcomes),
         })
-        .where(eq(registrations.id, row.id))
-        .run();
+        .where(eq(registrations.id, row.id));
 
       return reply.status(201).send(successEnvelope(row.id, row.createdAt, SUCCESS_MESSAGE));
     },

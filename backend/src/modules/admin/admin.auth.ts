@@ -143,13 +143,16 @@ export function unauthorized(): AppError {
  * expired, idled out, revoked, or created under a password that has since
  * been rotated — because the caller answers all of them with the same 401.
  */
-export function resolveAdminSession(request: FastifyRequest, env: Env): AdminSession | undefined {
+export async function resolveAdminSession(
+  request: FastifyRequest,
+  env: Env,
+): Promise<AdminSession | undefined> {
   const token = readAdminCookie(request);
   if (!token) return undefined;
   if (!env.ADMIN_PASSWORD_HASH) return undefined;
 
   const now = new Date();
-  const session = findValidSession(request.server.db, {
+  const session = await findValidSession(request.server.db, {
     token,
     passwordFingerprint: passwordFingerprint(env.ADMIN_PASSWORD_HASH),
     idleMinutes: env.ADMIN_SESSION_IDLE_MINUTES,
@@ -159,7 +162,7 @@ export function resolveAdminSession(request: FastifyRequest, env: Env): AdminSes
   if (!session) return undefined;
 
   if (now.getTime() - new Date(session.lastSeenAt).getTime() >= TOUCH_INTERVAL_MS) {
-    touchSession(request.server.db, session.id, now);
+    await touchSession(request.server.db, session.id, now);
   }
 
   return session;
@@ -179,7 +182,7 @@ export const requireAdmin: onRequestAsyncHookHandler = async function requireAdm
   reply,
 ) {
   const env = request.server.env;
-  const session = resolveAdminSession(request, env);
+  const session = await resolveAdminSession(request, env);
 
   if (!session) {
     // A cookie that no longer resolves is dead weight the browser keeps

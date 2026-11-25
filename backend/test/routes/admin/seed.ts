@@ -30,7 +30,7 @@ interface Seedable {
   database: DatabaseHandle;
 }
 
-export function seedRegistration(
+export async function seedRegistration(
   { database }: Seedable,
   overrides: Partial<typeof registrations.$inferInsert> = {},
 ) {
@@ -51,11 +51,11 @@ export function seedRegistration(
     ...overrides,
   } satisfies typeof registrations.$inferInsert;
 
-  database.db.insert(registrations).values(row).run();
+  await database.db.insert(registrations).values(row);
   return row;
 }
 
-export function seedFeedback(
+export async function seedFeedback(
   { database }: Seedable,
   overrides: Partial<typeof feedbackSubmissions.$inferInsert> = {},
 ) {
@@ -76,11 +76,11 @@ export function seedFeedback(
     ...overrides,
   } satisfies typeof feedbackSubmissions.$inferInsert;
 
-  database.db.insert(feedbackSubmissions).values(row).run();
+  await database.db.insert(feedbackSubmissions).values(row);
   return row;
 }
 
-export function seedSkillAssessment(
+export async function seedSkillAssessment(
   { database }: Seedable,
   overrides: Partial<typeof skillAssessments.$inferInsert> = {},
 ) {
@@ -102,14 +102,14 @@ export function seedSkillAssessment(
     ...overrides,
   } satisfies typeof skillAssessments.$inferInsert;
 
-  database.db.insert(skillAssessments).values(row).run();
+  await database.db.insert(skillAssessments).values(row);
   return row;
 }
 
 /** Obviously-fake PDF bytes: a real header, so a content sniff still works. */
 export const FAKE_PDF = Buffer.from("%PDF-1.7\nfake waiver pdf\n%%EOF\n", "utf8");
 
-export function seedWaiver(
+export async function seedWaiver(
   { database }: Seedable,
   overrides: Partial<typeof waivers.$inferInsert> = {},
 ) {
@@ -147,6 +147,6 @@ export function seedWaiver(
     ...overrides,
   } satisfies typeof waivers.$inferInsert;
 
-  database.db.insert(waivers).values(row).run();
+  await database.db.insert(waivers).values(row);
   return row;
 }

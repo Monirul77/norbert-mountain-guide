@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { parseEnv } from "../../../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../../../src/db/client.js";
-import { runMigrations } from "../../../src/db/migrate.js";
 import { auditLog, waivers } from "../../../src/db/schema.js";
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from "../../helpers/testDatabase.js";
 import {
   createWaiverRecord,
   decryptWaiverMedical,
@@ -17,7 +16,7 @@ const TEST_KEY = Buffer.alloc(32, 9).toString("base64");
 const env = parseEnv({
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
-  DATABASE_URL: ":memory:",
+  DATABASE_URL: TEST_DATABASE_URL,
   MEDICAL_ENCRYPTION_KEY: TEST_KEY,
 });
 
@@ -35,15 +34,16 @@ const baseDomain: WaiverDomain = {
 
 const context = { id: "", submissionIp: "203.0.113.9", userAgent: "vitest" };
 
-let handle: DatabaseHandle;
+let database: TestDatabase;
+let handle: TestDatabase["handle"];
 
-beforeEach(() => {
-  handle = openDatabase(":memory:");
-  runMigrations(handle.db);
+beforeEach(async () => {
+  database = await createTestDatabase();
+  handle = database.handle;
 });
 
-afterEach(() => {
-  handle.close();
+afterEach(async () => {
+  await database.close();
 });
 
 function freshContext() {
@@ -144,7 +144,7 @@ describe("createWaiverRecord — missing or malformed key", () => {
 
     await expect(createWaiverRecord(handle.db, baseDomain, ctx, badEnv)).rejects.toThrow(/not configured/i);
 
-    const rows = handle.db.select().from(waivers).all();
+    const rows = await handle.db.select().from(waivers);
     expect(rows).toHaveLength(0);
   });
 });
@@ -179,10 +179,10 @@ describe("eraseWaiverMedical", () => {
     const { row } = await createWaiverRecord(handle.db, baseDomain, ctx, env);
     expect(row.medicalPresent).toBe(true);
 
-    const result = eraseWaiverMedical(handle.db, row.id, "Jane Doe", "GDPR erasure request #45");
+    const result = await eraseWaiverMedical(handle.db, row.id, "Jane Doe", "GDPR erasure request #45");
 
     expect(result).toEqual({ status: "erased", participantName: "Anna Berger" });
-    const [persisted] = handle.db.select().from(waivers).all().filter((r) => r.id === row.id);
+    const [persisted] = (await handle.db.select().from(waivers)).filter((r) => r.id === row.id);
     expect(persisted?.medicalPresent).toBe(false);
     expect(persisted?.medicalCiphertext).toBeNull();
     expect(persisted?.medicalIv).toBeNull();
@@ -196,9 +196,9 @@ describe("eraseWaiverMedical", () => {
     const ctx = freshContext();
     const { row } = await createWaiverRecord(handle.db, baseDomain, ctx, env);
 
-    eraseWaiverMedical(handle.db, row.id, "Jane Doe", "GDPR erasure request #45");
+    await eraseWaiverMedical(handle.db, row.id, "Jane Doe", "GDPR erasure request #45");
 
-    const [persisted] = handle.db.select().from(waivers).all().filter((r) => r.id === row.id);
+    const [persisted] = (await handle.db.select().from(waivers)).filter((r) => r.id === row.id);
     expect(persisted?.participantName).toBe(row.participantName);
     expect(persisted?.signatureTyped).toBe(row.signatureTyped);
     expect(persisted?.recordHash).toBe(row.recordHash);
@@ -209,9 +209,9 @@ describe("eraseWaiverMedical", () => {
     const ctx = freshContext();
     const { row } = await createWaiverRecord(handle.db, baseDomain, ctx, env);
 
-    eraseWaiverMedical(handle.db, row.id, "Jane Doe", "GDPR erasure request #45");
+    await eraseWaiverMedical(handle.db, row.id, "Jane Doe", "GDPR erasure request #45");
 
-    const entries = handle.db.select().from(auditLog).all().filter((e) => e.recordId === row.id);
+    const entries = (await handle.db.select().from(auditLog)).filter((e) => e.recordId === row.id);
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       action: "erase_medical",
@@ -224,15 +224,20 @@ describe("eraseWaiverMedical", () => {
     const ctx = freshContext();
     const { row } = await createWaiverRecord(handle.db, { ...baseDomain, medical: undefined }, ctx, env);
 
-    const result = eraseWaiverMedical(handle.db, row.id, "Jane Doe", "routine check");
+    const result = await eraseWaiverMedical(handle.db, row.id, "Jane Doe", "routine check");
 
     expect(result).toEqual({ status: "already_clean", participantName: "Anna Berger" });
-    const entries = handle.db.select().from(auditLog).all().filter((e) => e.recordId === row.id);
+    const entries = (await handle.db.select().from(auditLog)).filter((e) => e.recordId === row.id);
     expect(entries).toHaveLength(0);
   });
 
-  it("reports not_found for an unknown waiver id", () => {
-    const result = eraseWaiverMedical(handle.db, "00000000-0000-0000-0000-000000000000", "Jane Doe", "typo");
+  it("reports not_found for an unknown waiver id", async () => {
+    const result = await eraseWaiverMedical(
+      handle.db,
+      "00000000-0000-0000-0000-000000000000",
+      "Jane Doe",
+      "typo",
+    );
     expect(result).toEqual({ status: "not_found" });
   });
 
@@ -240,10 +245,12 @@ describe("eraseWaiverMedical", () => {
     const ctx = freshContext();
     const { row } = await createWaiverRecord(handle.db, baseDomain, ctx, env);
 
-    expect(eraseWaiverMedical(handle.db, row.id, "Jane Doe", "first").status).toBe("erased");
-    expect(eraseWaiverMedical(handle.db, row.id, "Jane Doe", "second").status).toBe("already_clean");
+    expect((await eraseWaiverMedical(handle.db, row.id, "Jane Doe", "first")).status).toBe("erased");
+    expect((await eraseWaiverMedical(handle.db, row.id, "Jane Doe", "second")).status).toBe(
+      "already_clean",
+    );
 
-    const entries = handle.db.select().from(auditLog).all().filter((e) => e.recordId === row.id);
+    const entries = (await handle.db.select().from(auditLog)).filter((e) => e.recordId === row.id);
     expect(entries).toHaveLength(1);
   });
 });

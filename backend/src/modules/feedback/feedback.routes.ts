@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 
+import { insertedRow } from "../../db/client.js";
 import { feedbackSubmissions } from "../../db/schema.js";
 import { buildFeedbackEmails } from "../../lib/email/templates/feedback.js";
 import { sendTransactionalEmails, type EmailMessage } from "../../lib/email/index.js";
@@ -44,31 +45,32 @@ export function registerFeedbackRoutes(app: FastifyInstance): void {
 
       const domain = toFeedbackDomain(wire);
 
-      const row = app.db
-        .insert(feedbackSubmissions)
-        .values({
-          id,
-          createdAt: submittedAt,
-          submissionIp: request.ip,
-          userAgent: getUserAgent(request),
-          name: domain.name,
-          email: domain.email,
-          expedition: domain.expedition,
-          rating: domain.rating,
-          positives: domain.positives,
-          improvements: domain.improvements,
-          recommend: domain.recommend,
-          testimonialConsent: domain.testimonialConsent,
-        })
-        .returning()
-        .get();
+      const row = insertedRow(
+        await app.db
+          .insert(feedbackSubmissions)
+          .values({
+            id,
+            createdAt: submittedAt,
+            submissionIp: request.ip,
+            userAgent: getUserAgent(request),
+            name: domain.name,
+            email: domain.email,
+            expedition: domain.expedition,
+            rating: domain.rating,
+            positives: domain.positives,
+            improvements: domain.improvements,
+            recommend: domain.recommend,
+            testimonialConsent: domain.testimonialConsent,
+          })
+          .returning(),
+      );
 
       const { guide, user } = buildFeedbackEmails(domain, { submittedAt: row.createdAt }, app.env);
       const messages: EmailMessage[] = user ? [guide, user] : [guide];
       const outcomes = await sendTransactionalEmails(app.email, request.log, messages);
       const [guideOutcome, userOutcome] = outcomes;
 
-      app.db
+      await app.db
         .update(feedbackSubmissions)
         .set({
           notificationSentAt: guideOutcome?.ok ? new Date().toISOString() : null,
@@ -76,8 +78,7 @@ export function registerFeedbackRoutes(app: FastifyInstance): void {
           autoresponseSentAt: user && userOutcome?.ok ? new Date().toISOString() : null,
           emailError: summarizeEmailFailures(outcomes),
         })
-        .where(eq(feedbackSubmissions.id, row.id))
-        .run();
+        .where(eq(feedbackSubmissions.id, row.id));
 
       return reply.status(201).send(successEnvelope(row.id, row.createdAt, SUCCESS_MESSAGE));
     },

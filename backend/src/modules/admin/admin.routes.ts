@@ -186,7 +186,7 @@ export async function registerAdminRoutes(
              * restarts — which, on an instance that spins down when idle,
              * anyone can arrange by waiting.
              */
-            if (countRecentLoginAttempts(authScope.db, ip, now) >= LOGIN_ATTEMPT_LIMIT) {
+            if ((await countRecentLoginAttempts(authScope.db, ip, now)) >= LOGIN_ATTEMPT_LIMIT) {
               throw new AppError(
                 429,
                 "RATE_LIMITED",
@@ -216,19 +216,19 @@ export async function registerAdminRoutes(
             const passwordMatches = await verifyAdminPassword(password, against);
 
             if (!usernameMatches || !passwordMatches) {
-              registerFailedAttempt(authScope, ip, now);
+              await registerFailedAttempt(authScope, ip, now);
               request.log.warn({ event: "admin.login_failed" }, "admin sign-in rejected");
               throw new AppError(401, "UNAUTHORIZED", INVALID_CREDENTIALS);
             }
 
             // Bounded housekeeping, on the one event that grows both tables.
-            pruneExpiredSessions(authScope.db, now);
-            pruneLoginAttempts(authScope.db, now);
+            await pruneExpiredSessions(authScope.db, now);
+            await pruneLoginAttempts(authScope.db, now);
             // One account, one active session: an unnoticed stolen cookie
             // dies the next time the real operator signs in.
-            revokeAllSessions(authScope.db, now);
+            await revokeAllSessions(authScope.db, now);
 
-            const session = createSession(authScope.db, {
+            const session = await createSession(authScope.db, {
               passwordFingerprint: passwordFingerprint(env.ADMIN_PASSWORD_HASH as string),
               ttlMinutes: env.ADMIN_SESSION_TTL_MINUTES,
               ip,
@@ -236,9 +236,9 @@ export async function registerAdminRoutes(
               now,
             });
 
-            clearLoginAttempts(authScope.db, ip);
+            await clearLoginAttempts(authScope.db, ip);
 
-            recordAuditLogEntry(authScope.db, {
+            await recordAuditLogEntry(authScope.db, {
               tableName: "admin_sessions",
               recordId: session.id,
               action: "admin_login",
@@ -265,9 +265,9 @@ export async function registerAdminRoutes(
 
           const token = readAdminCookie(request);
           if (token) {
-            const sessionId = revokeSessionByToken(authScope.db, token);
+            const sessionId = await revokeSessionByToken(authScope.db, token);
             if (sessionId) {
-              recordAuditLogEntry(authScope.db, {
+              await recordAuditLogEntry(authScope.db, {
                 tableName: "admin_sessions",
                 recordId: sessionId,
                 action: "admin_logout",
@@ -288,7 +288,7 @@ export async function registerAdminRoutes(
          */
         authScope.get("/auth/session", async (request, reply) => {
           const env = authScope.env;
-          const session = resolveAdminSession(request, env);
+          const session = await resolveAdminSession(request, env);
 
           if (!session) {
             if (readAdminCookie(request)) clearAdminCookie(reply, env);
@@ -326,11 +326,15 @@ export async function registerAdminRoutes(
  * lockout without one is evidence of nothing — the same trade-off waiver rows
  * already make with `submission_ip`.
  */
-function registerFailedAttempt(app: FastifyInstance, ip: string, now: Date): void {
-  recordLoginAttempt(app.db, ip, now);
+async function registerFailedAttempt(
+  app: FastifyInstance,
+  ip: string,
+  now: Date,
+): Promise<void> {
+  await recordLoginAttempt(app.db, ip, now);
 
-  if (countRecentLoginAttempts(app.db, ip, now) === LOGIN_ATTEMPT_LIMIT) {
-    recordAuditLogEntry(app.db, {
+  if ((await countRecentLoginAttempts(app.db, ip, now)) === LOGIN_ATTEMPT_LIMIT) {
+    await recordAuditLogEntry(app.db, {
       tableName: "admin_sessions",
       recordId: ip,
       action: "admin_login_locked_out",

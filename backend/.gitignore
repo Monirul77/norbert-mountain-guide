@@ -9,7 +9,9 @@
 .env*
 !.env.example
 
-# local SQLite database (added in Phase 1)
+# Local data directory. The database now lives in PostgreSQL, so what is left
+# here is CONTENT_UPLOAD_DIR (admin-uploaded content images) plus any SQLite
+# file left over from before the Postgres migration.
 /data
 *.sqlite
 *.sqlite-journal

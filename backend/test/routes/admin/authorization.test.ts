@@ -12,7 +12,6 @@ import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "../../../src/app.js";
 import { parseEnv } from "../../../src/config/env.js";
-import { openDatabase } from "../../../src/db/client.js";
 import { adminSessions } from "../../../src/db/schema.js";
 import { revokeAllSessions } from "../../../src/lib/adminSession.js";
 import { adminCookieName } from "../../../src/modules/admin/admin.auth.js";
@@ -23,6 +22,7 @@ import {
   loginAsAdmin,
   type TestApp,
 } from "../../helpers/buildTestApp.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "../../helpers/testDatabase.js";
 
 /** The only routes allowed to answer anything but 401 without a session. */
 const PUBLIC_ADMIN_ROUTES = new Set([
@@ -175,7 +175,7 @@ describe("every protected route", () => {
       headers: { cookie },
     });
 
-    expect(response.json().sessionId).toBe(database.db.select().from(adminSessions).get()?.id);
+    expect(response.json().sessionId).toBe((await database.db.select().from(adminSessions).limit(1))[0]?.id);
   });
 
   it("stops serving the moment the session is revoked", async () => {
@@ -231,12 +231,12 @@ describe("the gate does not escape its scope", () => {
    * route can be added before ready().
    */
   it("leaves cookies unparsed outside the admin tree", async () => {
-    const database = openDatabase(":memory:");
+    const database = await openTestDatabase();
     const env = parseEnv({
       NODE_ENV: "test",
       LOG_LEVEL: "silent",
       CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
       ...(await adminEnv()),
     });
     const app = await buildApp({ env, database, migrate: true });
@@ -256,7 +256,7 @@ describe("the gate does not escape its scope", () => {
       expect(response.json().parsed).toBeNull();
     } finally {
       await app.close();
-      database.close();
+      await database.close();
     }
   });
 });

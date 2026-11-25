@@ -1,34 +1,56 @@
 /*
- * SQLite schema (Drizzle ORM).
+ * PostgreSQL schema (Drizzle ORM).
  *
- * SQLite has no uuid, boolean, array, inet or timestamptz types, so a few
- * conventions apply throughout:
+ * Postgres has native uuid, boolean, jsonb, bytea and timestamptz types, but
+ * this schema deliberately keeps the conventions the data was first written
+ * with, so a migrated row is byte-for-byte the row it was before:
  *   - ids are TEXT holding a v4 UUID generated in the application
- *   - timestamps are TEXT holding an ISO-8601 UTC string, so a human reading
- *     the file with the sqlite3 CLI sees something meaningful
- *   - booleans are INTEGER 0/1 via Drizzle's boolean mode
- *   - lists are JSON-encoded TEXT
+ *   - timestamps are TEXT holding an ISO-8601 UTC string, so every `<`/`>=`
+ *     comparison in the codebase stays a correct chronological comparison and
+ *     a human reading the table with psql sees something meaningful
+ *   - booleans are real BOOLEAN (Postgres has the type; SQLite did not)
+ *   - lists are JSONB, which round-trips the same JS values the previous
+ *     JSON-encoded TEXT columns did
+ *   - binary data is BYTEA (Postgres has the type; SQLite used BLOB)
  *   - IP addresses are TEXT
- *
- * Phase 1 is schema only. Nothing writes to these tables yet.
  */
 import { sql } from "drizzle-orm";
-import { blob, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { boolean, customType, index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 
 type ArticleSection = { heading?: string; paragraphs: string[] };
 type JourneyFact = { label: string; value: string };
 
-/** ISO-8601 UTC. Defaulted in SQL too, so raw INSERTs behave the same. */
+/**
+ * `bytea`, as a Buffer on both sides.
+ *
+ * drizzle-orm's pg-core ships no bytea builder, and node-postgres already
+ * hands back a Buffer for the type and accepts one as a parameter, so both
+ * directions are the identity function.
+ */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+/**
+ * ISO-8601 UTC. Defaulted in SQL too, so raw INSERTs behave the same.
+ *
+ * `to_char(... 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')` reproduces exactly what
+ * SQLite's `strftime('%Y-%m-%dT%H:%M:%fZ', 'now')` produced, and exactly what
+ * JavaScript's `Date#toISOString()` produces — millisecond precision, `T`
+ * separator, trailing `Z`. Anything coarser would break the lexicographic
+ * date-range filters the admin endpoints rely on.
+ */
 const timestampNow = () =>
   text()
     .notNull()
-    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`)
+    .default(sql`(to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`)
     .$defaultFn(() => new Date().toISOString());
 
 /**
  * Columns every submission table carries: where it came from and what happened
  * to the two emails it triggers (guide notification + autoresponder).
- * Phase 3 fills the email columns in; Phase 1 only defines them.
  */
 const submissionColumns = {
   id: text().primaryKey(),
@@ -40,7 +62,7 @@ const submissionColumns = {
   emailError: text(),
 };
 
-export const registrations = sqliteTable(
+export const registrations = pgTable(
   "registrations",
   {
     ...submissionColumns,
@@ -52,7 +74,7 @@ export const registrations = sqliteTable(
     groupSize: text(),
     experienceLevel: text(),
     message: text(),
-    contactConsent: integer({ mode: "boolean" }).notNull().default(false),
+    contactConsent: boolean().notNull().default(false),
   },
   (t) => [
     index("registrations_created_at_idx").on(t.createdAt),
@@ -60,7 +82,7 @@ export const registrations = sqliteTable(
   ],
 );
 
-export const feedbackSubmissions = sqliteTable(
+export const feedbackSubmissions = pgTable(
   "feedback_submissions",
   {
     ...submissionColumns,
@@ -73,9 +95,9 @@ export const feedbackSubmissions = sqliteTable(
     improvements: text(),
     recommend: text(),
     /** The submitter ticked "you may publish this as a testimonial". */
-    testimonialConsent: integer({ mode: "boolean" }).notNull().default(false),
+    testimonialConsent: boolean().notNull().default(false),
     /** Set by the guide once a consented testimonial actually goes live. */
-    published: integer({ mode: "boolean" }).notNull().default(false),
+    published: boolean().notNull().default(false),
   },
   (t) => [
     index("feedback_created_at_idx").on(t.createdAt),
@@ -83,7 +105,7 @@ export const feedbackSubmissions = sqliteTable(
   ],
 );
 
-export const skillAssessments = sqliteTable(
+export const skillAssessments = pgTable(
   "skill_assessments",
   {
     ...submissionColumns,
@@ -95,13 +117,13 @@ export const skillAssessments = sqliteTable(
     maxElevation: text(),
     fitness: text(),
     /** Which of the five technical-skill boxes were ticked, in form order. */
-    skills: text({ mode: "json" }).$type<boolean[]>().notNull(),
+    skills: jsonb().$type<boolean[]>().notNull(),
     /**
      * Snapshot of the skill labels as worded at submission time. Without this,
      * editing the frontend's label list would silently change the meaning of
      * every historical record.
      */
-    skillsLabels: text({ mode: "json" }).$type<string[]>().notNull(),
+    skillsLabels: jsonb().$type<string[]>().notNull(),
     notes: text(),
   },
   (t) => [index("skill_assessments_created_at_idx").on(t.createdAt)],
@@ -114,7 +136,7 @@ export const skillAssessments = sqliteTable(
  * in migration 0001) and the medical notes are encrypted at rest. Only the
  * erasure, medical and email-status columns may ever change after insert.
  */
-export const waivers = sqliteTable(
+export const waivers = pgTable(
   "waivers",
   {
     ...submissionColumns,
@@ -127,18 +149,18 @@ export const waivers = sqliteTable(
     emergencyContactName: text().notNull(),
     emergencyContactPhone: text().notNull(),
 
-    // AES-256-GCM, written in Phase 5. Null when the signer left it blank, or
-    // after a GDPR erasure has crypto-shredded it.
-    medicalCiphertext: blob({ mode: "buffer" }),
-    medicalIv: blob({ mode: "buffer" }),
-    medicalTag: blob({ mode: "buffer" }),
+    // AES-256-GCM. Null when the signer left it blank, or after a GDPR
+    // erasure has crypto-shredded it.
+    medicalCiphertext: bytea(),
+    medicalIv: bytea(),
+    medicalTag: bytea(),
     medicalKeyId: text(),
     /** Lets the guide see that medical notes exist without decrypting them. */
-    medicalPresent: integer({ mode: "boolean" }).notNull().default(false),
+    medicalPresent: boolean().notNull().default(false),
 
-    acknowledgements: text({ mode: "json" }).$type<boolean[]>().notNull(),
+    acknowledgements: jsonb().$type<boolean[]>().notNull(),
     /** The exact wording consented to — the acknowledgement text may change later. */
-    acknowledgementTexts: text({ mode: "json" }).$type<string[]>().notNull(),
+    acknowledgementTexts: jsonb().$type<string[]>().notNull(),
 
     signatureTyped: text().notNull(),
     /** The date the signer entered. */
@@ -150,7 +172,7 @@ export const waivers = sqliteTable(
     /** sha256 over the canonical JSON of the legally material fields. */
     recordHash: text().notNull(),
     pdfSha256: text().notNull(),
-    pdfBytes: blob({ mode: "buffer" }),
+    pdfBytes: bytea(),
 
     retentionUntil: text().notNull(),
     erasureRequestedAt: text(),
@@ -165,9 +187,9 @@ export const waivers = sqliteTable(
 
 /**
  * Append-only trail of privileged actions: decrypting a waiver's medical notes
- * and performing an erasure. Written by the operator CLI in Phase 6.
+ * and performing an erasure. Written by the operator CLI.
  */
-export const auditLog = sqliteTable(
+export const auditLog = pgTable(
   "audit_log",
   {
     id: text().primaryKey(),
@@ -191,7 +213,7 @@ export const auditLog = sqliteTable(
  * The cookie carries a random token; only its SHA-256 is stored, so a dump of
  * this table yields nothing an attacker can present as a session.
  */
-export const adminSessions = sqliteTable(
+export const adminSessions = pgTable(
   "admin_sessions",
   {
     id: text().primaryKey(),
@@ -226,7 +248,7 @@ export const adminSessions = sqliteTable(
  * per failed attempt there would let anyone inflate the database permanently.
  * These rows are prunable, and only a lockout *event* reaches the audit trail.
  */
-export const adminLoginAttempts = sqliteTable(
+export const adminLoginAttempts = pgTable(
   "admin_login_attempts",
   {
     id: text().primaryKey(),
@@ -245,7 +267,7 @@ export type NewSkillAssessment = typeof skillAssessments.$inferInsert;
 export type Waiver = typeof waivers.$inferSelect;
 export type NewWaiver = typeof waivers.$inferInsert;
 
-export const stories = sqliteTable(
+export const stories = pgTable(
   "stories",
   {
     id: text().primaryKey(),
@@ -265,13 +287,13 @@ export const stories = sqliteTable(
     gradient: text(),
     leadEn: text("lead_en"),
     leadDe: text("lead_de"),
-    sectionsEn: text("sections_en", { mode: "json" }).$type<ArticleSection[] | null>(),
-    sectionsDe: text("sections_de", { mode: "json" }).$type<ArticleSection[] | null>(),
+    sectionsEn: jsonb("sections_en").$type<ArticleSection[] | null>(),
+    sectionsDe: jsonb("sections_de").$type<ArticleSection[] | null>(),
     takeawayEn: text("takeaway_en"),
     takeawayDe: text("takeaway_de"),
     author: text(),
     relatedJourneyId: text("related_journey_id"),
-    sample: integer({ mode: "boolean" }).notNull().default(false),
+    sample: boolean().notNull().default(false),
     createdAt: timestampNow(),
     updatedAt: timestampNow(),
     deletedAt: text("deleted_at"),
@@ -279,7 +301,7 @@ export const stories = sqliteTable(
   (t) => [index("stories_status_idx").on(t.status), index("stories_deleted_idx").on(t.deletedAt)],
 );
 
-export const expeditions = sqliteTable(
+export const expeditions = pgTable(
   "expeditions",
   {
     id: text().primaryKey(),
@@ -303,22 +325,22 @@ export const expeditions = sqliteTable(
   (t) => [index("expeditions_status_idx").on(t.status), index("expeditions_region_idx").on(t.region)],
 );
 
-export const journeyReports = sqliteTable(
+export const journeyReports = pgTable(
   "journey_reports",
   {
     id: text().primaryKey(),
     status: text().notNull().default("draft"),
     leadEn: text("lead_en"),
     leadDe: text("lead_de"),
-    factsEn: text("facts_en", { mode: "json" }).$type<JourneyFact[] | null>(),
-    factsDe: text("facts_de", { mode: "json" }).$type<JourneyFact[] | null>(),
-    sectionsEn: text("sections_en", { mode: "json" }).$type<ArticleSection[] | null>(),
-    sectionsDe: text("sections_de", { mode: "json" }).$type<ArticleSection[] | null>(),
+    factsEn: jsonb("facts_en").$type<JourneyFact[] | null>(),
+    factsDe: jsonb("facts_de").$type<JourneyFact[] | null>(),
+    sectionsEn: jsonb("sections_en").$type<ArticleSection[] | null>(),
+    sectionsDe: jsonb("sections_de").$type<ArticleSection[] | null>(),
     takeawayEn: text("takeaway_en"),
     takeawayDe: text("takeaway_de"),
     author: text(),
     relatedStoryId: text("related_story_id"),
-    sample: integer({ mode: "boolean" }).notNull().default(false),
+    sample: boolean().notNull().default(false),
     createdAt: timestampNow(),
     updatedAt: timestampNow(),
     deletedAt: text("deleted_at"),

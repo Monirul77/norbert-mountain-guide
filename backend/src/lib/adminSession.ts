@@ -74,13 +74,16 @@ export function generateSessionToken(): string {
   return randomBytes(TOKEN_LENGTH_BYTES).toString("base64url");
 }
 
-export function createSession(db: Database_, input: CreateSessionInput): CreatedSession {
+export async function createSession(
+  db: Database_,
+  input: CreateSessionInput,
+): Promise<CreatedSession> {
   const now = input.now ?? new Date();
   const token = generateSessionToken();
   const id = randomUUID();
   const expiresAt = iso(addMinutes(now, input.ttlMinutes));
 
-  db.insert(adminSessions)
+  await db.insert(adminSessions)
     .values({
       id,
       tokenSha256: hashSessionToken(token),
@@ -90,8 +93,7 @@ export function createSession(db: Database_, input: CreateSessionInput): Created
       lastSeenAt: iso(now),
       ip: input.ip ?? null,
       userAgent: input.userAgent ?? null,
-    })
-    .run();
+    });
 
   return { id, token, expiresAt };
 }
@@ -102,18 +104,18 @@ export function createSession(db: Database_, input: CreateSessionInput): Created
  * way, and a differentiated response would tell an attacker whether a token
  * was ever real.
  */
-export function findValidSession(
+export async function findValidSession(
   db: Database_,
   input: FindSessionInput,
-): AdminSession | undefined {
+): Promise<AdminSession | undefined> {
   const now = input.now ?? new Date();
   const nowIso = iso(now);
 
-  const row = db
+  const [row] = await db
     .select()
     .from(adminSessions)
     .where(eq(adminSessions.tokenSha256, hashSessionToken(input.token)))
-    .get();
+    .limit(1);
 
   if (!row) return undefined;
   if (row.revokedAt !== null) return undefined;
@@ -131,19 +133,27 @@ export function findValidSession(
  * Records activity on a session. Updates `last_seen_at` ONLY — see this
  * module's docblock on why `expires_at` must never move.
  */
-export function touchSession(db: Database_, sessionId: string, now: Date = new Date()): void {
-  db.update(adminSessions)
+export async function touchSession(
+  db: Database_,
+  sessionId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await db
+    .update(adminSessions)
     .set({ lastSeenAt: iso(now) })
-    .where(eq(adminSessions.id, sessionId))
-    .run();
+    .where(eq(adminSessions.id, sessionId));
 }
 
 /** Logout. Idempotent: an already-revoked session keeps its original time. */
-export function revokeSession(db: Database_, sessionId: string, now: Date = new Date()): void {
-  db.update(adminSessions)
+export async function revokeSession(
+  db: Database_,
+  sessionId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await db
+    .update(adminSessions)
     .set({ revokedAt: iso(now) })
-    .where(and(eq(adminSessions.id, sessionId), isNull(adminSessions.revokedAt)))
-    .run();
+    .where(and(eq(adminSessions.id, sessionId), isNull(adminSessions.revokedAt)));
 }
 
 /**
@@ -154,20 +164,20 @@ export function revokeSession(db: Database_, sessionId: string, now: Date = new 
  * sometimes did nothing at all. Returns undefined when the token matches no
  * row, which is what a stale or forged cookie looks like.
  */
-export function revokeSessionByToken(
+export async function revokeSessionByToken(
   db: Database_,
   token: string,
   now: Date = new Date(),
-): string | undefined {
-  const row = db
+): Promise<string | undefined> {
+  const [row] = await db
     .select({ id: adminSessions.id })
     .from(adminSessions)
     .where(eq(adminSessions.tokenSha256, hashSessionToken(token)))
-    .get();
+    .limit(1);
 
   if (!row) return undefined;
 
-  revokeSession(db, row.id, now);
+  await revokeSession(db, row.id, now);
   return row.id;
 }
 
@@ -176,13 +186,12 @@ export function revokeSessionByToken(
  * calls this first: the portal holds at most one active session, and an
  * unnoticed stolen cookie dies the next time the real operator signs in.
  */
-export function revokeAllSessions(db: Database_, now: Date = new Date()): number {
-  const result = db
+export async function revokeAllSessions(db: Database_, now: Date = new Date()): Promise<number> {
+  const result = await db
     .update(adminSessions)
     .set({ revokedAt: iso(now) })
-    .where(isNull(adminSessions.revokedAt))
-    .run();
-  return result.changes;
+    .where(isNull(adminSessions.revokedAt));
+  return result.rowCount ?? 0;
 }
 
 /**
@@ -193,13 +202,16 @@ export function revokeAllSessions(db: Database_, now: Date = new Date()): number
  * `admin_sessions` is ordinary mutable state: unlike `waivers` and
  * `audit_log` it carries no append-only trigger, so this DELETE is allowed.
  */
-export function pruneExpiredSessions(db: Database_, now: Date = new Date()): number {
-  const result = db.delete(adminSessions).where(lt(adminSessions.expiresAt, iso(now))).run();
-  return result.changes;
+export async function pruneExpiredSessions(
+  db: Database_,
+  now: Date = new Date(),
+): Promise<number> {
+  const result = await db.delete(adminSessions).where(lt(adminSessions.expiresAt, iso(now)));
+  return result.rowCount ?? 0;
 }
 
 /** Count of sessions currently stored, expired or not. Used by tests. */
-export function countSessions(db: Database_): number {
-  const row = db.select({ n: sql<number>`count(*)` }).from(adminSessions).get();
+export async function countSessions(db: Database_): Promise<number> {
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(adminSessions);
   return row?.n ?? 0;
 }

@@ -82,14 +82,13 @@ export function registerWaiverRoutes(app: FastifyInstance): void {
       const { guide } = buildWaiverEmails(domain, record.row.signedAt, app.env);
       const outcomes = await sendTransactionalEmails(app.email, request.log, [guide]);
 
-      app.db
+      await app.db
         .update(waivers)
         .set({
           notificationSentAt: outcomes[0]?.ok ? new Date().toISOString() : null,
           emailError: summarizeEmailFailures(outcomes),
         })
-        .where(eq(waivers.id, record.row.id))
-        .run();
+        .where(eq(waivers.id, record.row.id));
 
       return reply
         .status(201)

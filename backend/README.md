@@ -24,13 +24,41 @@ compliance notes" below.
 cd backend
 npm install
 Copy-Item .env.example .env
+docker compose up -d postgres     # or point DATABASE_URL at your own server
 npm run db:migrate
 ```
 
 On bash/macOS/Linux use `cp .env.example .env`.
 
-`npm run db:migrate` creates `data/norbert.sqlite` along with the `data/`
-directory. Both are gitignored — the database is local state, never committed.
+The backend needs a reachable **PostgreSQL** server. `docker compose up -d
+postgres` starts one matching the `DATABASE_URL` in `.env.example`
+(`postgres://norbert:norbert@localhost:5432/norbert`); otherwise set
+`DATABASE_URL` to your own.
+
+`npm run db:migrate` creates the tables, indexes and triggers. It does **not**
+create the database itself — that must already exist. For the tests, also:
+
+```powershell
+docker compose exec postgres createdb -U norbert norbert_test
+```
+
+### Migrating from the old SQLite file
+
+Earlier versions of this backend stored everything in
+`data/norbert.sqlite`. To move an existing database over, after
+`npm run db:migrate` has created the tables:
+
+```powershell
+npm run db:import-sqlite                 # dry run: reports what it would copy
+npm run db:import-sqlite -- --apply      # copies it, then verifies the counts
+```
+
+The import is idempotent (`ON CONFLICT DO NOTHING`), never deletes or updates
+anything — which is also all the append-only triggers would allow — opens the
+SQLite file read-only, and copies each table inside its own transaction. It
+reads SQLite through Node's built-in `node:sqlite`, so `better-sqlite3` is no
+longer a dependency. The old file is left untouched; keep it until you are
+satisfied, then delete it.
 
 The defaults in `.env.example` are safe for local development. `.env` is
 gitignored — never commit real secrets.
@@ -91,9 +119,19 @@ npm start           # node dist/index.js
 
 Tests drive the app through Fastify's `app.inject()`, so nothing binds a port
 and no `.env` file is read — `buildApp({ env, database })` takes its config and
-its database handle as arguments. Every test runs against a throwaway
-`:memory:` database that is migrated from the same `drizzle/` files as
-production, so the tests exercise the real schema and the real triggers.
+its database handle as arguments.
+
+PostgreSQL has no `:memory:`, so the isolation the old SQLite suite got for
+free is built explicitly: every test creates its own throwaway Postgres
+**schema** inside `TEST_DATABASE_URL`, migrates into it from the same
+`drizzle/` files as production, and drops it afterwards. The tests therefore
+still exercise the real schema and the real triggers, and never see each
+other's rows. `npm test` needs that database to exist:
+
+```powershell
+docker compose up -d postgres
+docker compose exec postgres createdb -U norbert norbert_test
+```
 
 ## Form validation
 
@@ -168,7 +206,11 @@ secret never appears in the captured log text.
 
 ## Database
 
-SQLite via Drizzle ORM. SQLite has no uuid, boolean, array, inet or timestamptz
+PostgreSQL via Drizzle ORM. Postgres has native uuid, boolean, jsonb, bytea
+and timestamptz types, but the schema deliberately keeps the conventions the
+data was first written with, so a migrated row is byte-for-byte the row it was
+before. The original SQLite note, which explains where they came from: SQLite
+has no uuid, boolean, array, inet or timestamptz
 types, so the schema uses these conventions throughout:
 
 | Concept | Storage |
@@ -192,7 +234,7 @@ record already in the database.
 ### Waiver immutability
 
 A signed waiver is a legal record. Migration `0001_waiver_append_only.sql`
-installs SQLite triggers that make `waivers` and `audit_log` append-only:
+installs PL/pgSQL triggers that make `waivers` and `audit_log` append-only:
 deletes always abort, and an update aborts unless the only columns that changed
 are
 
@@ -201,12 +243,13 @@ are
   rotation can re-wrap it
 - `erasure_requested_at`, `erased_at` — the erasure trail itself
 
-The trigger compares with `IS NOT` rather than `<>`, because in SQLite
+The trigger compares with `IS DISTINCT FROM` rather than `<>` (the Postgres
+spelling of the `IS NOT` it used under SQLite), because
 `NULL <> NULL` is NULL — a falsy result that would let a protected column be
 quietly nulled out. The test suite covers that case explicitly.
 
 The guard lives in the database, not in application code, so it holds even
-against a direct `sqlite3` session.
+against a direct `psql` session.
 
 ### Migrations
 
@@ -395,7 +438,7 @@ up registration's quota does not affect feedback's.
 
 ### Testing a route without a real mail server
 
-`test/helpers/buildTestApp.ts` builds a fully real app — real SQLite
+`test/helpers/buildTestApp.ts` builds a fully real app — real PostgreSQL
 (in-memory, migrated), real validation, real rate limiting — with only the
 email transport swapped for `test/helpers/fakeEmailTransport.ts`, an in-memory
 fake that records every message and can be told to fail for a specific
@@ -454,7 +497,7 @@ Once inserted, a waiver row cannot be updated except for its email-status and
 erasure columns (see "Waiver immutability" above) — enforced by database
 trigger, not application code. `test/routes/waiver.test.ts` proves this by
 issuing a raw `UPDATE`/`DELETE` directly against the underlying
-`better-sqlite3` handle, bypassing the application entirely, and asserting
+`pg` pool, bypassing the application entirely, and asserting
 both throw.
 
 ### Medical data: encrypted at rest, decrypted only by an audited CLI
@@ -556,7 +599,7 @@ docker compose up -d        # start
 docker compose down         # stop
 ```
 
-SQLite needs no container, so Mailpit is the only service in
+PostgreSQL and Mailpit are the services in
 `docker-compose.yml`. With Mailpit running and `EMAIL_TRANSPORT=smtp` set, a
 submitted form's emails appear at http://localhost:8025 - read or searched
 through its web inbox or its `GET /api/v1/search?query=...` HTTP API, which
@@ -614,7 +657,7 @@ image upload (JPEG, PNG or WebP, up to 8 MB), and soft archival. Images are
 stored under `CONTENT_UPLOAD_DIR` (default `backend/data/uploads`) using
 server-generated filenames and are served from `/uploads/`. This directory
 must be on persistent storage in production; uploaded files are not stored in
-SQLite. These routes are inside the same `requireAdmin` scope as the other
+Postgres. These routes are inside the same `requireAdmin` scope as the other
 admin APIs. Mutating requests use the portal's Origin and `X-Admin-Request`
 checks, and write an audit entry.
 
@@ -667,7 +710,7 @@ so a search for `100%` means those characters.
 Two layers, in `src/modules/admin/admin.serializers.ts`:
 
 1. **Projection.** Every query names its columns, so `pdf_bytes` and the
-   encrypted `medical_*` columns are never read out of SQLite. This is not
+   encrypted `medical_*` columns are never read out of Postgres. This is not
    only tidiness — `pdf_bytes` is an in-row BLOB, so a hundred-row page built
    from a bare `select()` would pull a hundred signed PDFs into memory.
 2. **Serializers.** Each one names every field it returns and builds a fresh
@@ -821,10 +864,20 @@ had passed, which is the bug the extra decode was meant to prevent.
 ### Deploying it
 
 The live service runs on Render's **native Node runtime**, not
-`backend/Dockerfile` — `/readyz` reports the database under
-`/opt/render/project/src/backend/`, which a container built from that file
-could not produce. The Dockerfile now says so in its own header; it is for
+`backend/Dockerfile`. The Dockerfile says so in its own header; it is for
 local and alternative hosting only.
+
+The database is a **managed PostgreSQL instance**, not a file on the
+service's disk. Point `DATABASE_URL` at its connection string (Render supplies
+an internal one; prefer that over the external URL). Two consequences of the
+move off SQLite are worth stating:
+
+- The service no longer needs a persistent disk for the database. It still
+  needs one for `CONTENT_UPLOAD_DIR`, where admin-uploaded content images are
+  written — those are still files.
+- `npm run db:migrate` must run as an explicit deploy step before the new
+  version starts serving, exactly as before; migrations still do not run
+  automatically in production. The database itself must already exist.
 
 That is convenient here, because the native runtime checks the whole
 repository out, so the admin bundle is produced by the service's own build
@@ -977,7 +1030,8 @@ directly, is a change to that one file. It is also the test seam:
 | `LOG_LEVEL` | `info` | `fatal`…`trace`, or `silent` |
 | `TRUST_PROXY` | `false` | Which upstream hops may set `X-Forwarded-For`. `false`, a list of range presets (`loopback`, `linklocal`, `uniquelocal`), or an IP/CIDR list. **`1` and `true` are rejected at boot** — see below |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated exact origins, no trailing slash |
-| `DATABASE_URL` | `file:./data/norbert.sqlite` | SQLite path. Accepts `file:`-prefixed or bare paths, and `:memory:` |
+| `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/norbert` | PostgreSQL connection URL (`postgres://` or `postgresql://`). The database must already exist. A leftover SQLite path is rejected at startup with a message saying so |
+| `TEST_DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/norbert_test` | Where `npm test` creates its throwaway schemas. Falls back to `DATABASE_URL` |
 | `EMAIL_TRANSPORT` | `console` | `console` logs instead of sending; `disabled` is a silent no-op (no logging, no `MAIL_*` required); `smtp` sends for real. Both `console` and `disabled` are rejected at boot in production |
 | `MAIL_HOST` | `localhost` | Mailpit in development |
 | `MAIL_PORT` | `1025` | Mailpit SMTP |
@@ -1102,7 +1156,7 @@ deployment before relying on `request.ip` being a specific client.
   everywhere — that field carries the waiver's special-category health data,
   and this keeps it out of the log stream by construction
 - Graceful SIGINT/SIGTERM shutdown with a 10s force-exit backstop
-- SQLite with `foreign_keys=ON`, WAL journaling and a 5s busy timeout
+- PostgreSQL via a `pg` connection pool (10 connections); foreign keys, which SQLite needed a pragma to enforce, are always enforced
 - Append-only `waivers` and `audit_log` tables, enforced by database triggers
 - An email transport (`app.email`), built once at boot from `EMAIL_TRANSPORT`
   and closed on shutdown alongside the database
@@ -1189,7 +1243,7 @@ restructuring.
 | Phase | Scope |
 | --- | --- |
 | 0 | Scaffolding, config, health endpoints |
-| 1 | SQLite schema and migrations |
+| 1 | Database schema and migrations (SQLite originally; PostgreSQL since the database migration) |
 | 2 | Shared plugins and validation helpers |
 | 3 | Email transports and templates |
 | 4 | Registration, feedback and skill-assessment endpoints |

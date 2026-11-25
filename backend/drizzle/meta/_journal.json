@@ -1,32 +1,32 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1791543162188,
+      "version": "7",
+      "when": 1795637750427,
       "tag": "0000_init",
       "breakpoints": true
     },
     {
       "idx": 1,
-      "version": "6",
-      "when": 1791543164823,
+      "version": "7",
+      "when": 1795637750428,
       "tag": "0001_waiver_append_only",
       "breakpoints": true
     },
     {
       "idx": 2,
-      "version": "6",
-      "when": 1792303348121,
+      "version": "7",
+      "when": 1795637804749,
       "tag": "0002_admin_sessions",
       "breakpoints": true
     },
     {
       "idx": 3,
-      "version": "6",
-      "when": 1794073659971,
+      "version": "7",
+      "when": 1795637807427,
       "tag": "0003_content_tables",
       "breakpoints": true
     }

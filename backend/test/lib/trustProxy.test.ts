@@ -21,7 +21,8 @@ import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "../../src/app.js";
 import { parseEnv } from "../../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../../src/db/client.js";
+import { type DatabaseHandle } from "../../src/db/client.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "../helpers/testDatabase.js";
 
 /** A private address, standing in for the proxy that fronts the service. */
 const PROXY = "10.201.0.7";
@@ -37,7 +38,7 @@ function envWith(trustProxy?: string) {
     NODE_ENV: "test",
     LOG_LEVEL: "info",
     CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-    DATABASE_URL: ":memory:",
+    DATABASE_URL: TEST_DATABASE_URL,
     ...(trustProxy === undefined ? {} : { TRUST_PROXY: trustProxy }),
   });
 }
@@ -107,7 +108,7 @@ let database: DatabaseHandle | undefined;
 
 afterEach(async () => {
   await app?.close();
-  database?.close();
+  await database?.close();
   app = undefined;
   database = undefined;
 });
@@ -117,7 +118,7 @@ async function resolveIp(trustProxy: string | undefined, xff: string, peer: stri
   const sink = new PassThrough();
   sink.on("data", (chunk: Buffer) => chunks.push(chunk));
 
-  database = openDatabase(":memory:");
+  database = await openTestDatabase();
   app = await buildApp({
     env: envWith(trustProxy),
     database,

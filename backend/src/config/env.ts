@@ -184,8 +184,13 @@ const envSchema = z.object({
 
   CORS_ALLOWED_ORIGINS: originList,
 
-  // SQLite. Phase 1 opens this file; Phase 0 only validates that it is set.
-  DATABASE_URL: z.string().min(1).default("file:./data/norbert.sqlite"),
+  // PostgreSQL connection URL. Validated for shape here; the pool is opened
+  // lazily in src/db/client.ts, so a wrong host shows up on the first query
+  // (and on /readyz) rather than at boot.
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .default("postgres://postgres:postgres@localhost:5432/norbert"),
 
   // Email. "console" logs the rendered message instead of sending — the
   // default everywhere except a real deployment, and always in tests.

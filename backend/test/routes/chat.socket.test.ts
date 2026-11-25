@@ -16,9 +16,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { buildApp } from "../../src/app.js";
 import { parseEnv } from "../../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../../src/db/client.js";
+import { type DatabaseHandle } from "../../src/db/client.js";
 import type { LlmClient } from "../../src/modules/chat/llm.js";
 import { createFakeEmailTransport } from "../helpers/fakeEmailTransport.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "../helpers/testDatabase.js";
 
 const CHUNKS = ["Mont ", "Blanc ", "runs ", "six ", "days."];
 
@@ -55,7 +56,7 @@ let close: (() => Promise<void>) | undefined;
 
 afterEach(async () => {
   await close?.();
-  database?.close();
+  await database?.close();
   close = undefined;
   database = undefined;
 });
@@ -64,13 +65,13 @@ async function listen(llm: LlmClient) {
   const env = parseEnv({
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
-    DATABASE_URL: ":memory:",
+    DATABASE_URL: TEST_DATABASE_URL,
     CORS_ALLOWED_ORIGINS: "http://localhost:3000",
     CHAT_ENABLED: "true",
     OPENROUTER_API_KEY: "stub-key",
   });
 
-  database = openDatabase(":memory:");
+  database = await openTestDatabase();
   const app = await buildApp({
     env,
     database,

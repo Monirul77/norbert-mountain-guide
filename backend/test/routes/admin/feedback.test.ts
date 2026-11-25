@@ -41,43 +41,42 @@ function patch(id: string, payload: unknown, headers: Record<string, string> = {
   });
 }
 
-function storedRow(id: string) {
-  return harness.database.db
+async function storedRow(id: string) {
+  return (await harness.database.db
     .select()
     .from(feedbackSubmissions)
     .where(eq(feedbackSubmissions.id, id))
-    .get();
+    .limit(1))[0];
 }
 
-function auditActions() {
-  return harness.database.db
+async function auditActions() {
+  return (await harness.database.db
     .select()
     .from(auditLog)
-    .all()
+    )
     .map((row) => row.action);
 }
 
 describe("publishing a consented testimonial", () => {
   it("flips the column and reports the new state", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     const response = await patch(seeded.id, { published: true });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().data).toEqual({ id: seeded.id, published: true, changed: true });
-    expect(storedRow(seeded.id)?.published).toBe(true);
+    expect((await storedRow(seeded.id))?.published).toBe(true);
   });
 
   it("writes a publish_testimonial audit row naming the record", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     await patch(seeded.id, { published: true });
 
-    const rows = harness.database.db
+    const rows = await harness.database.db
       .select()
       .from(auditLog)
-      .where(eq(auditLog.action, "publish_testimonial"))
-      .all();
+      .where(eq(auditLog.action, "publish_testimonial"));
 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.tableName).toBe("feedback_submissions");
@@ -87,7 +86,7 @@ describe("publishing a consented testimonial", () => {
   });
 
   it("shows up in the list endpoint's published filter", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     const before = await harness.app.inject({
       method: "GET",
@@ -109,13 +108,13 @@ describe("publishing a consented testimonial", () => {
 
 describe("unpublishing", () => {
   it("flips it back and audits it as its own action", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: true });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: true });
 
     const response = await patch(seeded.id, { published: false });
 
     expect(response.statusCode).toBe(200);
-    expect(storedRow(seeded.id)?.published).toBe(false);
-    expect(auditActions()).toEqual(["admin_login", "unpublish_testimonial"]);
+    expect((await storedRow(seeded.id))?.published).toBe(false);
+    expect(await auditActions()).toEqual(["admin_login", "unpublish_testimonial"]);
   });
 
   /*
@@ -124,18 +123,18 @@ describe("unpublishing", () => {
    * which is precisely backwards.
    */
   it("is allowed even when the row carries no consent", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: false, published: true });
+    const seeded = await seedFeedback(harness, { testimonialConsent: false, published: true });
 
     const response = await patch(seeded.id, { published: false });
 
     expect(response.statusCode).toBe(200);
-    expect(storedRow(seeded.id)?.published).toBe(false);
+    expect((await storedRow(seeded.id))?.published).toBe(false);
   });
 });
 
 describe("consent", () => {
   it("refuses to publish feedback submitted without it", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: false, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: false, published: false });
 
     const response = await patch(seeded.id, { published: true });
 
@@ -145,12 +144,12 @@ describe("consent", () => {
   });
 
   it("changes nothing and audits nothing when it refuses", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: false, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: false, published: false });
 
     await patch(seeded.id, { published: true });
 
-    expect(storedRow(seeded.id)?.published).toBe(false);
-    expect(auditActions()).toEqual(["admin_login"]);
+    expect((await storedRow(seeded.id))?.published).toBe(false);
+    expect(await auditActions()).toEqual(["admin_login"]);
   });
 });
 
@@ -160,7 +159,7 @@ describe("redundant requests", () => {
    * grow the database permanently.
    */
   it("report no change and write no audit row", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     await patch(seeded.id, { published: true });
     const second = await patch(seeded.id, { published: true });
@@ -168,11 +167,11 @@ describe("redundant requests", () => {
 
     expect(second.json().data.changed).toBe(false);
     expect(third.json().data.changed).toBe(false);
-    expect(auditActions()).toEqual(["admin_login", "publish_testimonial"]);
+    expect(await auditActions()).toEqual(["admin_login", "publish_testimonial"]);
   });
 
   it("still report the current state", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     const response = await patch(seeded.id, { published: false });
 
@@ -189,12 +188,12 @@ describe("the body", () => {
     ["a misspelled key", { publish: true }],
     ["an array", []],
   ])("refuses %s", async (_label, payload) => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     const response = await patch(seeded.id, payload);
 
     expect(response.statusCode).toBe(400);
-    expect(storedRow(seeded.id)?.published).toBe(false);
+    expect((await storedRow(seeded.id))?.published).toBe(false);
   });
 });
 
@@ -205,7 +204,7 @@ describe("the cross-site checks", () => {
     ["the public site's own allowed origin", { origin: "http://localhost:3000" }],
     ["no X-Admin-Request header", { "x-admin-request": undefined }],
   ])("reject a write with %s", async (_label, override) => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     const headers: Record<string, string> = { ...ADMIN_HEADERS, cookie };
     for (const [key, value] of Object.entries(override)) {
@@ -222,7 +221,7 @@ describe("the cross-site checks", () => {
 
     expect(response.statusCode).toBe(403);
     expect(response.json().error.code).toBe("FORBIDDEN");
-    expect(storedRow(seeded.id)?.published).toBe(false);
+    expect((await storedRow(seeded.id))?.published).toBe(false);
   });
 
   it("rejects before looking the record up at all", async () => {
@@ -241,7 +240,7 @@ describe("the cross-site checks", () => {
 
 describe("authorization", () => {
   it("refuses without a session, before any state changes", async () => {
-    const seeded = seedFeedback(harness, { testimonialConsent: true, published: false });
+    const seeded = await seedFeedback(harness, { testimonialConsent: true, published: false });
 
     const response = await harness.app.inject({
       method: "PATCH",
@@ -251,7 +250,7 @@ describe("authorization", () => {
     });
 
     expect(response.statusCode).toBe(401);
-    expect(storedRow(seeded.id)?.published).toBe(false);
+    expect((await storedRow(seeded.id))?.published).toBe(false);
   });
 });
 
@@ -266,7 +265,7 @@ describe("addressing", () => {
   });
 
   it("is not reachable by a safe method", async () => {
-    const seeded = seedFeedback(harness);
+    const seeded = await seedFeedback(harness);
 
     const response = await harness.app.inject({
       method: "GET",
@@ -298,7 +297,7 @@ describe("the portal exposes no other write", () => {
     },
   );
 
-  it("registers the content write routes in the admin tree", () => {
+  it("registers the content write routes in the admin tree", async () => {
     const tree = harness.app.printRoutes({ commonPrefix: false });
 
     const mutating = tree.split("\n").filter((line) => /\((?:[A-Z, ]*)(POST|PATCH|PUT|DELETE)/.test(line));

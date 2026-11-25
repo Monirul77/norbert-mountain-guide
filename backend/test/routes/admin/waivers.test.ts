@@ -53,14 +53,14 @@ async function body(url: string) {
   return response.json().data;
 }
 
-function auditRows(action?: string) {
+async function auditRows(action?: string) {
   const query = harness.database.db.select().from(auditLog);
-  return action ? query.where(eq(auditLog.action, action)).all() : query.all();
+  return action ? await query.where(eq(auditLog.action, action)) : await query;
 }
 
 describe("GET /waivers", () => {
   it("returns metadata and the medical flag, never the notes", async () => {
-    seedWaiver(harness, { participantName: "Anna Berger", medicalPresent: true });
+    await seedWaiver(harness, { participantName: "Anna Berger", medicalPresent: true });
 
     const data = await body("/api/v1/admin/waivers");
     const [item] = data.items;
@@ -72,7 +72,7 @@ describe("GET /waivers", () => {
   });
 
   it("omits the signer's IP and user agent from list rows", async () => {
-    seedWaiver(harness);
+    await seedWaiver(harness);
 
     const raw = (await get("/api/v1/admin/waivers")).body;
 
@@ -81,8 +81,8 @@ describe("GET /waivers", () => {
   });
 
   it("filters, searches and sorts like the other lists", async () => {
-    seedWaiver(harness, { participantName: "Anna Berger", signedAt: dayIso(0), medicalPresent: true });
-    seedWaiver(harness, {
+    await seedWaiver(harness, { participantName: "Anna Berger", signedAt: dayIso(0), medicalPresent: true });
+    await seedWaiver(harness, {
       participantName: "Felix Huber",
       signedAt: dayIso(5),
       medicalPresent: false,
@@ -113,15 +113,15 @@ describe("GET /waivers", () => {
    * hundreds of permanent rows.
    */
   it("writes no audit row", async () => {
-    seedWaiver(harness);
+    await seedWaiver(harness);
     await body("/api/v1/admin/waivers");
-    expect(auditRows().map((r) => r.action)).toEqual(["admin_login"]);
+    expect((await auditRows()).map((r) => r.action)).toEqual(["admin_login"]);
   });
 });
 
 describe("GET /waivers/:id", () => {
   it("returns the full record except the encrypted notes", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
 
     const detail = await body(`/api/v1/admin/waivers/${seeded.id}`);
 
@@ -136,7 +136,7 @@ describe("GET /waivers/:id", () => {
   });
 
   it("pairs each acknowledgement with the wording that was consented to", async () => {
-    const seeded = seedWaiver(harness, {
+    const seeded = await seedWaiver(harness, {
       acknowledgements: [true, false],
       acknowledgementTexts: ["I understand the risks.", "I am medically fit."],
     });
@@ -150,13 +150,13 @@ describe("GET /waivers/:id", () => {
   });
 
   it("writes exactly one view_waiver row, and does not write it again", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
 
     await body(`/api/v1/admin/waivers/${seeded.id}`);
     await body(`/api/v1/admin/waivers/${seeded.id}`);
     await body(`/api/v1/admin/waivers/${seeded.id}`);
 
-    const views = auditRows("view_waiver");
+    const views = await auditRows("view_waiver");
     expect(views).toHaveLength(1);
     expect(views[0]?.recordId).toBe(seeded.id);
     expect(views[0]?.tableName).toBe("waivers");
@@ -164,13 +164,13 @@ describe("GET /waivers/:id", () => {
   });
 
   it("audits each waiver separately", async () => {
-    const first = seedWaiver(harness, { participantName: "Anna" });
-    const second = seedWaiver(harness, { participantName: "Felix" });
+    const first = await seedWaiver(harness, { participantName: "Anna" });
+    const second = await seedWaiver(harness, { participantName: "Felix" });
 
     await body(`/api/v1/admin/waivers/${first.id}`);
     await body(`/api/v1/admin/waivers/${second.id}`);
 
-    expect(auditRows("view_waiver").map((r) => r.recordId).sort()).toEqual(
+    expect((await auditRows("view_waiver")).map((r) => r.recordId).sort()).toEqual(
       [first.id, second.id].sort(),
     );
   });
@@ -180,26 +180,26 @@ describe("GET /waivers/:id", () => {
    * again is a genuinely separate access and worth its own record.
    */
   it("audits again under a new session", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
 
     await body(`/api/v1/admin/waivers/${seeded.id}`);
     cookie = await loginAsAdmin(harness.app);
     await body(`/api/v1/admin/waivers/${seeded.id}`);
 
-    expect(auditRows("view_waiver")).toHaveLength(2);
+    expect(await auditRows("view_waiver")).toHaveLength(2);
   });
 
   it("answers 404 for an unknown waiver without auditing anything", async () => {
     const response = await get("/api/v1/admin/waivers/00000000-0000-4000-8000-000000000000");
 
     expect(response.statusCode).toBe(404);
-    expect(auditRows("view_waiver")).toHaveLength(0);
+    expect(await auditRows("view_waiver")).toHaveLength(0);
   });
 });
 
 describe("GET /waivers/:id/pdf", () => {
   it("serves the stored bytes with the right headers", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
 
     const response = await get(`/api/v1/admin/waivers/${seeded.id}/pdf`);
 
@@ -215,7 +215,7 @@ describe("GET /waivers/:id/pdf", () => {
    * whatever the browser writes the download into.
    */
   it("names the download after the waiver id, not the participant", async () => {
-    const seeded = seedWaiver(harness, { participantName: "Anna Berger" });
+    const seeded = await seedWaiver(harness, { participantName: "Anna Berger" });
 
     const disposition = (await get(`/api/v1/admin/waivers/${seeded.id}/pdf`)).headers[
       "content-disposition"
@@ -228,42 +228,42 @@ describe("GET /waivers/:id/pdf", () => {
 
   // An intermediary caching a signed waiver is the worst outcome here.
   it("forbids caching", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
     const response = await get(`/api/v1/admin/waivers/${seeded.id}/pdf`);
     expect(response.headers["cache-control"]).toBe("no-store");
   });
 
   it("writes exactly one download_waiver_pdf row, deduped on repeat", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
 
     await get(`/api/v1/admin/waivers/${seeded.id}/pdf`);
     await get(`/api/v1/admin/waivers/${seeded.id}/pdf`);
 
-    expect(auditRows("download_waiver_pdf")).toHaveLength(1);
+    expect(await auditRows("download_waiver_pdf")).toHaveLength(1);
   });
 
   it("audits a view and a download separately", async () => {
-    const seeded = seedWaiver(harness);
+    const seeded = await seedWaiver(harness);
 
     await body(`/api/v1/admin/waivers/${seeded.id}`);
     await get(`/api/v1/admin/waivers/${seeded.id}/pdf`);
 
-    expect(auditRows().map((r) => r.action).sort()).toEqual(
+    expect((await auditRows()).map((r) => r.action).sort()).toEqual(
       ["admin_login", "download_waiver_pdf", "view_waiver"].sort(),
     );
   });
 
   it("answers 404 when the row carries no PDF", async () => {
-    const seeded = seedWaiver(harness, { pdfBytes: null });
+    const seeded = await seedWaiver(harness, { pdfBytes: null });
 
     const response = await get(`/api/v1/admin/waivers/${seeded.id}/pdf`);
 
     expect(response.statusCode).toBe(404);
-    expect(auditRows("download_waiver_pdf")).toHaveLength(0);
+    expect(await auditRows("download_waiver_pdf")).toHaveLength(0);
   });
 
   it("still serves the signed record after a medical erasure", async () => {
-    const seeded = seedWaiver(harness, {
+    const seeded = await seedWaiver(harness, {
       medicalPresent: false,
       medicalCiphertext: null,
       medicalIv: null,
@@ -286,10 +286,10 @@ describe("GET /waivers/:id/pdf", () => {
  */
 describe("no admin response ever carries encrypted or binary columns", () => {
   it("holds across every read endpoint", async () => {
-    const registration = seedRegistration(harness);
-    const feedback = seedFeedback(harness);
-    const skills = seedSkillAssessment(harness);
-    const waiver = seedWaiver(harness);
+    const registration = await seedRegistration(harness);
+    const feedback = await seedFeedback(harness);
+    const skills = await seedSkillAssessment(harness);
+    const waiver = await seedWaiver(harness);
 
     const urls = [
       "/api/v1/admin/stats",

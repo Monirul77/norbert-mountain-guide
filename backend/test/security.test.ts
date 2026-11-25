@@ -24,7 +24,7 @@ import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "../src/app.js";
 import { parseEnv } from "../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../src/db/client.js";
+import { type DatabaseHandle } from "../src/db/client.js";
 import { FORM_RATE_LIMIT, WAIVER_RATE_LIMIT } from "../src/lib/rateLimits.js";
 import { redactSensitiveFields } from "../src/lib/logging.js";
 import {
@@ -34,6 +34,7 @@ import {
   TEST_ADMIN_USERNAME,
   TEST_MEDICAL_ENCRYPTION_KEY,
 } from "./helpers/buildTestApp.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "./helpers/testDatabase.js";
 
 const ALLOWED_ORIGIN = "http://localhost:3000";
 
@@ -46,10 +47,10 @@ async function buildUnreadyApp(overrides: Partial<Parameters<typeof parseEnv>[0]
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
     CORS_ALLOWED_ORIGINS: ALLOWED_ORIGIN,
-    DATABASE_URL: ":memory:",
+    DATABASE_URL: TEST_DATABASE_URL,
     ...overrides,
   });
-  database = openDatabase(":memory:");
+  database = await openTestDatabase();
   app = await buildApp({ env, database, migrate: true });
   return app;
 }
@@ -67,12 +68,12 @@ async function buildAdminApp(
     NODE_ENV: "test",
     LOG_LEVEL: loggerStream ? "info" : "silent",
     CORS_ALLOWED_ORIGINS: ALLOWED_ORIGIN,
-    DATABASE_URL: ":memory:",
+    DATABASE_URL: TEST_DATABASE_URL,
     MEDICAL_ENCRYPTION_KEY: TEST_MEDICAL_ENCRYPTION_KEY,
     ...(await adminEnv()),
     ...overrides,
   });
-  database = openDatabase(":memory:");
+  database = await openTestDatabase();
   app = await buildApp({
     env,
     database,
@@ -85,7 +86,7 @@ async function buildAdminApp(
 
 afterEach(async () => {
   await app?.close();
-  database?.close();
+  await database?.close();
   app = undefined;
   database = undefined;
 });
@@ -292,9 +293,9 @@ describe("waiver medical data is never logged", () => {
       NODE_ENV: "test",
       LOG_LEVEL: "info",
       CORS_ALLOWED_ORIGINS: ALLOWED_ORIGIN,
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
     });
-    database = openDatabase(":memory:");
+    database = await openTestDatabase();
     app = await buildApp({ env, database, migrate: true, loggerStream: sink });
 
     const secret = "has a severe nut allergy and takes daily medication";
@@ -338,9 +339,9 @@ describe("waiver medical data is never logged", () => {
       NODE_ENV: "test",
       LOG_LEVEL: "info",
       CORS_ALLOWED_ORIGINS: ALLOWED_ORIGIN,
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
     });
-    database = openDatabase(":memory:");
+    database = await openTestDatabase();
     app = await buildApp({ env, database, migrate: true, loggerStream: sink });
     app.post("/__test/plain", async () => ({ ok: true }));
     await app.ready();
@@ -369,7 +370,7 @@ describe("database failures", () => {
     // Simulate the database dying out from under an otherwise-healthy app —
     // e.g. the disk/volume disappearing, or the process running out of file
     // handles — by closing the connection a real route still expects to use.
-    database?.close();
+    await database?.close();
 
     const response = await instance.inject({
       method: "POST",
@@ -383,8 +384,11 @@ describe("database failures", () => {
     expect(body.ok).toBe(false);
     expect(body.error.code).toBe("INTERNAL_ERROR");
     expect(body.error.message).toBe("Something went wrong. Please try again.");
-    // Never the raw driver error (e.g. "database is closed" / a file path).
-    expect(JSON.stringify(body)).not.toMatch(/sqlite|errno|ENOENT|closed/i);
+    // Never the raw driver error: no Postgres SQLSTATE, no connection string,
+    // no host/port, no relation name.
+    expect(JSON.stringify(body)).not.toMatch(
+      /postgres|errno|ECONNREFUSED|ENOTFOUND|relation|SQLSTATE|password|5432|closed|pool/i,
+    );
     expect(typeof body.requestId).toBe("string");
   });
 
@@ -392,7 +396,7 @@ describe("database failures", () => {
     const instance = await buildUnreadyApp();
     await instance.ready();
 
-    database?.close();
+    await database?.close();
 
     await instance.inject({
       method: "POST",

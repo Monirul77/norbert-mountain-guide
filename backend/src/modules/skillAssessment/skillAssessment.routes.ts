@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 
+import { insertedRow } from "../../db/client.js";
 import { skillAssessments } from "../../db/schema.js";
 import { buildSkillAssessmentEmails } from "../../lib/email/templates/skillAssessment.js";
 import { sendTransactionalEmails } from "../../lib/email/index.js";
@@ -42,40 +43,40 @@ export function registerSkillAssessmentRoutes(app: FastifyInstance): void {
 
       const domain = toSkillAssessmentDomain(wire);
 
-      const row = app.db
-        .insert(skillAssessments)
-        .values({
-          id,
-          createdAt: submittedAt,
-          submissionIp: request.ip,
-          userAgent: getUserAgent(request),
-          name: domain.name,
-          email: domain.email,
-          ability: domain.ability,
-          yearsExperience: domain.yearsExperience,
-          avalancheTraining: domain.avalancheTraining,
-          maxElevation: domain.maxElevation,
-          fitness: domain.fitness,
-          skills: domain.skills,
-          skillsLabels: domain.skillsLabels,
-          notes: domain.notes,
-        })
-        .returning()
-        .get();
+      const row = insertedRow(
+        await app.db
+          .insert(skillAssessments)
+          .values({
+            id,
+            createdAt: submittedAt,
+            submissionIp: request.ip,
+            userAgent: getUserAgent(request),
+            name: domain.name,
+            email: domain.email,
+            ability: domain.ability,
+            yearsExperience: domain.yearsExperience,
+            avalancheTraining: domain.avalancheTraining,
+            maxElevation: domain.maxElevation,
+            fitness: domain.fitness,
+            skills: domain.skills,
+            skillsLabels: domain.skillsLabels,
+            notes: domain.notes,
+          })
+          .returning(),
+      );
 
       const { guide, user } = buildSkillAssessmentEmails(domain, { submittedAt: row.createdAt }, app.env);
       const outcomes = await sendTransactionalEmails(app.email, request.log, [guide, user]);
       const [guideOutcome, userOutcome] = outcomes;
 
-      app.db
+      await app.db
         .update(skillAssessments)
         .set({
           notificationSentAt: guideOutcome?.ok ? new Date().toISOString() : null,
           autoresponseSentAt: userOutcome?.ok ? new Date().toISOString() : null,
           emailError: summarizeEmailFailures(outcomes),
         })
-        .where(eq(skillAssessments.id, row.id))
-        .run();
+        .where(eq(skillAssessments.id, row.id));
 
       return reply.status(201).send(successEnvelope(row.id, row.createdAt, SUCCESS_MESSAGE));
     },

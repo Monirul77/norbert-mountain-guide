@@ -30,25 +30,31 @@ function windowStart(now: Date): string {
   return new Date(now.getTime() - LOGIN_ATTEMPT_WINDOW_MINUTES * MINUTE_MS).toISOString();
 }
 
-export function recordLoginAttempt(db: Database_, ip: string, now: Date = new Date()): void {
-  db.insert(adminLoginAttempts)
-    .values({ id: randomUUID(), at: now.toISOString(), ip })
-    .run();
+export async function recordLoginAttempt(
+  db: Database_,
+  ip: string,
+  now: Date = new Date(),
+): Promise<void> {
+  await db.insert(adminLoginAttempts).values({ id: randomUUID(), at: now.toISOString(), ip });
 }
 
 /** Failed attempts from `ip` still inside the window. */
-export function countRecentLoginAttempts(db: Database_, ip: string, now: Date = new Date()): number {
-  const row = db
-    .select({ n: sql<number>`count(*)` })
+export async function countRecentLoginAttempts(
+  db: Database_,
+  ip: string,
+  now: Date = new Date(),
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
     .from(adminLoginAttempts)
-    .where(and(eq(adminLoginAttempts.ip, ip), gte(adminLoginAttempts.at, windowStart(now))))
-    .get();
+    .where(and(eq(adminLoginAttempts.ip, ip), gte(adminLoginAttempts.at, windowStart(now))));
   return row?.n ?? 0;
 }
 
 /** Clears an IP's history. Called on a successful login — the person is who they said. */
-export function clearLoginAttempts(db: Database_, ip: string): number {
-  return db.delete(adminLoginAttempts).where(eq(adminLoginAttempts.ip, ip)).run().changes;
+export async function clearLoginAttempts(db: Database_, ip: string): Promise<number> {
+  const result = await db.delete(adminLoginAttempts).where(eq(adminLoginAttempts.ip, ip));
+  return result.rowCount ?? 0;
 }
 
 /**
@@ -56,7 +62,12 @@ export function clearLoginAttempts(db: Database_, ip: string): number {
  * session prune on each successful login, so the table stays bounded without
  * a timer.
  */
-export function pruneLoginAttempts(db: Database_, now: Date = new Date()): number {
-  return db.delete(adminLoginAttempts).where(lt(adminLoginAttempts.at, windowStart(now))).run()
-    .changes;
+export async function pruneLoginAttempts(
+  db: Database_,
+  now: Date = new Date(),
+): Promise<number> {
+  const result = await db
+    .delete(adminLoginAttempts)
+    .where(lt(adminLoginAttempts.at, windowStart(now)));
+  return result.rowCount ?? 0;
 }

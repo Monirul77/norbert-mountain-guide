@@ -35,8 +35,8 @@ afterEach(async () => {
   testApp = undefined;
 });
 
-function countRows(app: TestApp["app"]): number {
-  return app.db.select().from(waivers).all().length;
+async function countRows(app: TestApp["app"]): Promise<number> {
+  return (await app.db.select().from(waivers)).length;
 }
 
 describe("POST /api/v1/waivers — persistence", () => {
@@ -64,7 +64,7 @@ describe("POST /api/v1/waivers — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.participantName).toBe("Anna Berger");
     expect(row?.emergencyContactName).toBe("Felix Berger");
@@ -85,7 +85,7 @@ describe("POST /api/v1/waivers — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     const serialized = JSON.stringify(row, (_key, value) =>
       Buffer.isBuffer(value) ? value.toString("base64") : value,
     );
@@ -105,7 +105,7 @@ describe("POST /api/v1/waivers — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     expect(row?.userAgent).toBe("vitest-agent/1.0");
     expect(row?.submissionIp).toBeTruthy();
   });
@@ -120,7 +120,7 @@ describe("POST /api/v1/waivers — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     expect(row?.signedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
@@ -139,7 +139,7 @@ describe("POST /api/v1/waivers — shape validation", () => {
     expect(fieldErrors).toHaveProperty("name");
     expect(fieldErrors).toHaveProperty("ec-name");
     expect(fieldErrors).toHaveProperty("signature");
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("rejects a malformed date of birth", async () => {
@@ -166,7 +166,7 @@ describe("POST /api/v1/waivers — business rules", () => {
     expect(response.statusCode).toBe(422);
     const fieldErrors = response.json().error.fieldErrors;
     expect(Object.keys(fieldErrors).sort()).toEqual(["ack-1", "ack-3"]);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("requires the typed signature to match the participant's name", async () => {
@@ -179,7 +179,7 @@ describe("POST /api/v1/waivers — business rules", () => {
 
     expect(response.statusCode).toBe(422);
     expect(response.json().error.fieldErrors).toHaveProperty("signature");
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("does not persist anything or attempt encryption when business rules fail", async () => {
@@ -189,7 +189,7 @@ describe("POST /api/v1/waivers — business rules", () => {
       url: URL,
       payload: { ...validBody, "ack-0": false, ...notSpamTiming() },
     });
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
     expect(testApp.email.sent).toHaveLength(0);
   });
 });
@@ -204,7 +204,7 @@ describe("POST /api/v1/waivers — spam handling", () => {
     });
 
     expect(response.statusCode).toBe(201);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
     expect(testApp.email.sent).toHaveLength(0);
   });
 
@@ -217,7 +217,7 @@ describe("POST /api/v1/waivers — spam handling", () => {
     });
 
     expect(response.statusCode).toBe(201);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 });
 
@@ -252,7 +252,7 @@ describe("POST /api/v1/waivers — email", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.notificationSentAt).toBeNull();
     expect(row?.emailError).toContain("SMTP connection refused");
@@ -294,11 +294,12 @@ describe("POST /api/v1/waivers — immutability holds for rows created through t
     });
     const { id } = response.json().data;
 
-    expect(() =>
-      testApp!.database.sqlite
-        .prepare("update waivers set participant_name = ? where id = ?")
-        .run("Tampered", id),
-    ).toThrow(/immutable/);
+    await expect(
+      testApp!.database.pool.query("update waivers set participant_name = $1 where id = $2", [
+        "Tampered",
+        id,
+      ]),
+    ).rejects.toThrow(/immutable/);
   });
 
   it("refuses a DELETE", async () => {
@@ -310,9 +311,9 @@ describe("POST /api/v1/waivers — immutability holds for rows created through t
     });
     const { id } = response.json().data;
 
-    expect(() => testApp!.database.sqlite.prepare("delete from waivers where id = ?").run(id)).toThrow(
-      /append-only/,
-    );
+    await expect(
+      testApp!.database.pool.query("delete from waivers where id = $1", [id]),
+    ).rejects.toThrow(/append-only/);
   });
 });
 
@@ -326,7 +327,7 @@ describe("POST /api/v1/waivers — PDF is retrievable and consistent", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await testApp.app.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     const text = await extractPdfText(row!.pdfBytes as Buffer);
     expect(text).toContain(row!.recordHash);
     expect(text).not.toContain(MEDICAL_SECRET);

@@ -3,20 +3,21 @@ import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "../src/app.js";
 import { parseEnv } from "../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../src/db/client.js";
+import { type DatabaseHandle } from "../src/db/client.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "./helpers/testDatabase.js";
 
 const testEnv = parseEnv({
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
   CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-  DATABASE_URL: ":memory:",
+  DATABASE_URL: TEST_DATABASE_URL,
 });
 
 let app: FastifyInstance | undefined;
 let database: DatabaseHandle | undefined;
 
 async function createApp(): Promise<FastifyInstance> {
-  database = openDatabase(":memory:");
+  database = await openTestDatabase();
   app = await buildApp({ env: testEnv, database, migrate: true });
   await app.ready();
   return app;
@@ -24,7 +25,7 @@ async function createApp(): Promise<FastifyInstance> {
 
 afterEach(async () => {
   await app?.close();
-  database?.close();
+  await database?.close();
   app = undefined;
   database = undefined;
 });
@@ -51,7 +52,7 @@ describe("GET /healthz", () => {
 });
 
 describe("GET /readyz", () => {
-  it("returns 200 and reports SQLite as reachable", async () => {
+  it("returns 200 and reports PostgreSQL as reachable", async () => {
     const instance = await createApp();
 
     const response = await instance.inject({ method: "GET", url: "/readyz" });
@@ -65,8 +66,8 @@ describe("GET /readyz", () => {
   it("returns 503 when the database is unreachable", async () => {
     const instance = await createApp();
 
-    // Close the connection out from under the app to simulate a dead database.
-    database?.close();
+    // Close the pool out from under the app to simulate a dead database.
+    await database?.close();
 
     const response = await instance.inject({ method: "GET", url: "/readyz" });
     const body = response.json();

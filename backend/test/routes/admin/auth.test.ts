@@ -14,7 +14,6 @@ import { eq } from "drizzle-orm";
 
 import { buildApp } from "../../../src/app.js";
 import { parseEnv } from "../../../src/config/env.js";
-import { openDatabase } from "../../../src/db/client.js";
 
 import { adminLoginAttempts, adminSessions, auditLog } from "../../../src/db/schema.js";
 import { hashSessionToken } from "../../../src/lib/adminSession.js";
@@ -28,6 +27,7 @@ import {
   TEST_ADMIN_USERNAME,
   type TestApp,
 } from "../../helpers/buildTestApp.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "../../helpers/testDatabase.js";
 
 const LOGIN = "/api/v1/admin/auth/login";
 const LOGOUT = "/api/v1/admin/auth/logout";
@@ -65,7 +65,7 @@ describe("POST /auth/login", () => {
     expect(response.statusCode).toBe(204);
     expect(response.body).toBe("");
 
-    const row = database.db.select().from(adminSessions).get();
+    const row = (await database.db.select().from(adminSessions).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.revokedAt).toBeNull();
     expect(row?.ip).toBeTruthy();
@@ -93,7 +93,7 @@ describe("POST /auth/login", () => {
     const token = response.cookies.find((c) => c.name === adminCookieName(app.env))?.value;
     expect(token).toBeTruthy();
 
-    const row = database.db.select().from(adminSessions).get();
+    const row = (await database.db.select().from(adminSessions).limit(1))[0];
     expect(row?.tokenSha256).toBe(hashSessionToken(token as string));
     expect(JSON.stringify(row)).not.toContain(token);
   });
@@ -102,7 +102,7 @@ describe("POST /auth/login", () => {
     const { app, database } = await adminApp();
     await login(app, CREDENTIALS);
 
-    const rows = database.db.select().from(auditLog).all();
+    const rows = await database.db.select().from(auditLog);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.action).toBe("admin_login");
     expect(rows[0]?.actor).toBe(TEST_ADMIN_USERNAME);
@@ -115,7 +115,7 @@ describe("POST /auth/login", () => {
     const first = await loginAsAdmin(app);
     await loginAsAdmin(app);
 
-    const rows = database.db.select().from(adminSessions).all();
+    const rows = await database.db.select().from(adminSessions);
     expect(rows).toHaveLength(2);
     expect(rows.filter((r) => r.revokedAt === null)).toHaveLength(1);
 
@@ -164,15 +164,15 @@ describe("rejected sign-ins", () => {
     await login(app, { username: TEST_ADMIN_USERNAME, password: "wrong" });
     await login(app, { username: "nobody", password: "wrong" });
 
-    expect(database.db.select().from(auditLog).all()).toHaveLength(0);
+    expect(await database.db.select().from(auditLog)).toHaveLength(0);
     // The attempt is still counted — just in the prunable table.
-    expect(database.db.select().from(adminLoginAttempts).all()).toHaveLength(2);
+    expect(await database.db.select().from(adminLoginAttempts)).toHaveLength(2);
   });
 
   it("creates no session", async () => {
     const { app, database } = await adminApp();
     await login(app, { username: TEST_ADMIN_USERNAME, password: "wrong" });
-    expect(database.db.select().from(adminSessions).all()).toHaveLength(0);
+    expect(await database.db.select().from(adminSessions)).toHaveLength(0);
   });
 
   it("forgets the failed attempts once the real password succeeds", async () => {
@@ -181,7 +181,7 @@ describe("rejected sign-ins", () => {
     await login(app, { username: TEST_ADMIN_USERNAME, password: "wrong" });
     await login(app, CREDENTIALS);
 
-    expect(database.db.select().from(adminLoginAttempts).all()).toHaveLength(0);
+    expect(await database.db.select().from(adminLoginAttempts)).toHaveLength(0);
   });
 });
 
@@ -202,11 +202,10 @@ describe("the lockout", () => {
     await login(app, wrong);
     await login(app, wrong);
 
-    const lockouts = database.db
+    const lockouts = await database.db
       .select()
       .from(auditLog)
-      .where(eq(auditLog.action, "admin_login_locked_out"))
-      .all();
+      .where(eq(auditLog.action, "admin_login_locked_out"));
     expect(lockouts).toHaveLength(1);
     expect(lockouts[0]?.reason).toMatch(/failed sign-in attempts/);
   });
@@ -362,7 +361,7 @@ describe("POST /auth/logout", () => {
 
     expect(response.statusCode).toBe(204);
     expect(response.cookies[0]?.value).toBe("");
-    expect(database.db.select().from(adminSessions).get()?.revokedAt).not.toBeNull();
+    expect((await database.db.select().from(adminSessions).limit(1))[0]?.revokedAt).not.toBeNull();
 
     const probe = await app.inject({ method: "GET", url: SESSION, headers: { cookie } });
     expect(probe.statusCode).toBe(401);
@@ -374,10 +373,10 @@ describe("POST /auth/logout", () => {
 
     await app.inject({ method: "POST", url: LOGOUT, headers: { ...ADMIN_HEADERS, cookie } });
 
-    const actions = database.db
+    const actions = (await database.db
       .select()
       .from(auditLog)
-      .all()
+      )
       .map((row) => row.action);
     expect(actions).toEqual(["admin_login", "admin_logout"]);
   });
@@ -407,7 +406,7 @@ describe("password rotation", () => {
     const first = await buildTestApp(await adminEnv());
     const cookie = await loginAsAdmin(first.app);
     // Lift the session row out before the first app's database goes away.
-    const row = first.database.db.select().from(adminSessions).get();
+    const row = (await first.database.db.select().from(adminSessions).limit(1))[0];
     await first.close();
 
     // A second deployment with a different password, same session row.
@@ -415,10 +414,9 @@ describe("password rotation", () => {
     harness = await buildTestApp(
       await adminEnv({ ADMIN_PASSWORD_HASH: await hashAdminPassword("an entirely new passphrase") }),
     );
-    harness.database.db
+    await harness.database.db
       .insert(adminSessions)
-      .values(row as typeof adminSessions.$inferInsert)
-      .run();
+      .values(row as typeof adminSessions.$inferInsert);
 
     const probe = await harness.app.inject({
       method: "GET",
@@ -457,7 +455,7 @@ describe("in production", () => {
       // Only the test that captures the stream wants output.
       LOG_LEVEL: stream ? "info" : "silent",
       CORS_ALLOWED_ORIGINS: "https://example.at",
-      DATABASE_URL: ":memory:",
+      DATABASE_URL: TEST_DATABASE_URL,
       EMAIL_TRANSPORT: "smtp",
       MAIL_HOST: "smtp.example.at",
       MAIL_FROM: "Norbert <no-reply@example.at>",
@@ -466,7 +464,7 @@ describe("in production", () => {
       TRUST_PROXY: "loopback, linklocal, uniquelocal",
       ...(await adminEnv({ ADMIN_ORIGIN: "https://api.example.at" })),
     });
-    const database = openDatabase(":memory:");
+    const database = await openTestDatabase();
     const app = await buildApp({
       env,
       database,
@@ -498,7 +496,7 @@ describe("in production", () => {
       expect(cookie?.domain).toBeUndefined();
     } finally {
       await app.close();
-      database.close();
+      await database.close();
     }
   });
 
@@ -531,7 +529,7 @@ describe("in production", () => {
       expect(logged).toContain("admin signed in");
     } finally {
       await app.close();
-      database.close();
+      await database.close();
     }
   });
 });

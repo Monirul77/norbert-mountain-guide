@@ -2,7 +2,7 @@
  * Password hashing for the single admin account.
  *
  * Node's built-in scrypt, deliberately: `bcrypt` and `argon2` are both native
- * addons, and this project already pays that cost once for better-sqlite3.
+ * addons, which this project deliberately has none of.
  * scrypt is memory-hard, which is the property that matters here.
  *
  * Stored format — one self-describing string, so the cost parameters travel

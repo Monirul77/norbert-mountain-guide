@@ -1,9 +1,37 @@
-# Local development mail catcher. SQLite needs no container, so Mailpit is the
-# only service here. With EMAIL_TRANSPORT=smtp (see .env.example) the backend
-# talks to it on port 1025; browse what arrived at http://localhost:8025.
-# The backend still starts fine without it — EMAIL_TRANSPORT=console (the
-# default) just logs the rendered message instead of sending it.
+# Local development services: PostgreSQL (the application database) and
+# Mailpit (a mail catcher).
+#
+# Postgres is no longer optional the way the SQLite file it replaced was: the
+# backend needs a reachable server, and DATABASE_URL must point at it. With the
+# defaults below that is:
+#   DATABASE_URL=postgres://norbert:norbert@localhost:5432/norbert
+#
+# Mailpit stays optional. With EMAIL_TRANSPORT=smtp (see .env.example) the
+# backend talks to it on port 1025; browse what arrived at
+# http://localhost:8025. The backend still starts fine without it —
+# EMAIL_TRANSPORT=console (the default) just logs the rendered message instead
+# of sending it.
 services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: norbert-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: norbert
+      POSTGRES_PASSWORD: norbert
+      POSTGRES_DB: norbert
+    volumes:
+      # Named volume, so the database survives `docker compose down`. Only
+      # `down -v` discards it.
+      - norbert-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U norbert -d norbert"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   mailpit:
     image: axllent/mailpit:latest
     container_name: norbert-mailpit
@@ -15,3 +43,6 @@ services:
       MP_MAX_MESSAGES: 500
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  norbert-pgdata:

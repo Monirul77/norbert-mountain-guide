@@ -12,9 +12,10 @@ import type { FastifyInstance } from "fastify";
 
 import { buildApp } from "../../src/app.js";
 import { parseEnv } from "../../src/config/env.js";
-import { openDatabase, type DatabaseHandle } from "../../src/db/client.js";
+import { type DatabaseHandle } from "../../src/db/client.js";
 import { feedbackSubmissions, registrations, skillAssessments, waivers } from "../../src/db/schema.js";
 import { TEST_MEDICAL_ENCRYPTION_KEY } from "../helpers/buildTestApp.js";
+import { TEST_DATABASE_URL, openTestDatabase } from "../helpers/testDatabase.js";
 
 let app: FastifyInstance | undefined;
 let database: DatabaseHandle | undefined;
@@ -28,13 +29,13 @@ async function buildDisabledEmailApp(): Promise<FastifyInstance> {
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
     CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-    DATABASE_URL: ":memory:",
+    DATABASE_URL: TEST_DATABASE_URL,
     GUIDE_EMAIL: "guide@example.at",
     MAIL_FROM: "Norbert Mountain Guide <no-reply@example.at>",
     MEDICAL_ENCRYPTION_KEY: TEST_MEDICAL_ENCRYPTION_KEY,
     EMAIL_TRANSPORT: "disabled",
   });
-  database = openDatabase(":memory:");
+  database = await openTestDatabase();
   // Deliberately NOT passing `emailTransport` — this exercises the real
   // createEmailTransport() factory picking "disabled" from EMAIL_TRANSPORT,
   // exactly as production boot does.
@@ -45,7 +46,7 @@ async function buildDisabledEmailApp(): Promise<FastifyInstance> {
 
 afterEach(async () => {
   await app?.close();
-  database?.close();
+  await database?.close();
   app = undefined;
   database = undefined;
 });
@@ -62,7 +63,7 @@ describe("EMAIL_TRANSPORT=disabled — registration", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = instance.db.select().from(registrations).where(eq(registrations.id, id)).get();
+    const row = (await instance.db.select().from(registrations).where(eq(registrations.id, id)).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.notificationSentAt).toBeNull();
     expect(row?.autoresponseSentAt).toBeNull();
@@ -82,7 +83,7 @@ describe("EMAIL_TRANSPORT=disabled — feedback", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = instance.db.select().from(feedbackSubmissions).where(eq(feedbackSubmissions.id, id)).get();
+    const row = (await instance.db.select().from(feedbackSubmissions).where(eq(feedbackSubmissions.id, id)).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.notificationSentAt).toBeNull();
     expect(row?.autoresponseSentAt).toBeNull();
@@ -102,7 +103,7 @@ describe("EMAIL_TRANSPORT=disabled — skill assessment", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = instance.db.select().from(skillAssessments).where(eq(skillAssessments.id, id)).get();
+    const row = (await instance.db.select().from(skillAssessments).where(eq(skillAssessments.id, id)).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.notificationSentAt).toBeNull();
     expect(row?.autoresponseSentAt).toBeNull();
@@ -133,7 +134,7 @@ describe("EMAIL_TRANSPORT=disabled — waiver", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = instance.db.select().from(waivers).where(eq(waivers.id, id)).get();
+    const row = (await instance.db.select().from(waivers).where(eq(waivers.id, id)).limit(1))[0];
     expect(row).toBeDefined();
     expect(row?.notificationSentAt).toBeNull();
     expect(row?.emailError).toBeNull();

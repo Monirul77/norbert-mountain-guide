@@ -5,8 +5,11 @@ import { hashAdminPassword } from "../../src/lib/adminPassword.js";
 import { adminCookieName, ADMIN_REQUEST_HEADER } from "../../src/modules/admin/admin.auth.js";
 import { parseEnv } from "../../src/config/env.js";
 import { openDatabase, type DatabaseHandle } from "../../src/db/client.js";
+import { TEST_DATABASE_URL, uniqueSchemaName } from "./testDatabase.js";
 import type { LlmClient } from "../../src/modules/chat/llm.js";
 import { createFakeEmailTransport, type FakeEmailTransport } from "./fakeEmailTransport.js";
+
+export { TEST_DATABASE_URL } from "./testDatabase.js";
 
 export interface TestAppOptions {
   /** Where the admin SPA is served from, overriding the fixture directory. */
@@ -31,10 +34,10 @@ export interface TestApp {
 }
 
 /**
- * A fully-wired app — real SQLite (in-memory, migrated), real validation,
- * real honeypot/rate-limit plugins — with only the email transport swapped
- * for an in-memory fake, so a form route's send() calls are deterministic
- * and inspectable without a real mail server.
+ * A fully-wired app — real PostgreSQL (its own migrated schema), real
+ * validation, real honeypot/rate-limit plugins — with only the email
+ * transport swapped for an in-memory fake, so a form route's send() calls are
+ * deterministic and inspectable without a real mail server.
  */
 /**
  * A fixed, obviously-fake 32-byte key, base64-encoded — valid enough for
@@ -51,14 +54,19 @@ export async function buildTestApp(
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
     CORS_ALLOWED_ORIGINS: "http://localhost:3000",
-    DATABASE_URL: ":memory:",
+    DATABASE_URL: TEST_DATABASE_URL,
     GUIDE_EMAIL: "guide@example.at",
     MAIL_FROM: "Norbert Mountain Guide <no-reply@example.at>",
     MEDICAL_ENCRYPTION_KEY: TEST_MEDICAL_ENCRYPTION_KEY,
     ...envOverrides,
   });
 
-  const database = openDatabase(":memory:");
+  const schemaName = uniqueSchemaName();
+  const database = openDatabase(TEST_DATABASE_URL, { schema: schemaName });
+  // Created through the same pool, so the `search_path` this handle sets on
+  // every connection resolves to it from here on.
+  await database.pool.query(`create schema "${schemaName}"`);
+
   const email = createFakeEmailTransport();
   const app = await buildApp({
     env,
@@ -79,8 +87,14 @@ export async function buildTestApp(
     database,
     email,
     async close() {
+      // `app.close()` does not own this handle (it was passed in), so the
+      // schema teardown and the pool shutdown are this helper's job.
       await app.close();
-      database.close();
+      try {
+        await database.pool.query(`drop schema if exists "${schemaName}" cascade`);
+      } finally {
+        await database.close();
+      }
     },
   };
 }

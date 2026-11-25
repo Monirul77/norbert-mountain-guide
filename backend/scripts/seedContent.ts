@@ -5,15 +5,16 @@ import { getExpeditions } from "../../src/data/expeditions.js";
 import { getJournalPosts } from "../../src/data/journal.js";
 import { getJourneyReports } from "../../src/data/journeys.js";
 
-const databaseUrl = process.env.DATABASE_URL ?? "data/norbert.sqlite";
+const databaseUrl =
+  process.env.DATABASE_URL ?? "postgres://postgres:postgres@localhost:5432/norbert";
 const handle = openDatabase(databaseUrl);
 
 const now = new Date().toISOString();
 
-const seedStories = () => {
+const seedStories = async () => {
   const rows = getJournalPosts(defaultLocale);
   for (const item of rows) {
-    handle.db
+    await handle.db
       .insert(stories)
       .values({
         id: item.id,
@@ -44,15 +45,14 @@ const seedStories = () => {
         updatedAt: now,
         deletedAt: null,
       })
-      .onConflictDoNothing()
-      .run();
+      .onConflictDoNothing();
   }
 };
 
-const seedExpeditions = () => {
+const seedExpeditions = async () => {
   const rows = getExpeditions(defaultLocale);
   for (const item of rows) {
-    handle.db
+    await handle.db
       .insert(expeditions)
       .values({
         id: item.id,
@@ -73,15 +73,14 @@ const seedExpeditions = () => {
         updatedAt: now,
         deletedAt: null,
       })
-      .onConflictDoNothing()
-      .run();
+      .onConflictDoNothing();
   }
 };
 
-const seedJourneyReports = () => {
+const seedJourneyReports = async () => {
   const rows = getJourneyReports(defaultLocale);
   for (const item of rows) {
-    handle.db
+    await handle.db
       .insert(journeyReports)
       .values({
         id: item.id,
@@ -101,16 +100,17 @@ const seedJourneyReports = () => {
         updatedAt: now,
         deletedAt: null,
       })
-      .onConflictDoNothing()
-      .run();
+      .onConflictDoNothing();
   }
 };
 
 try {
-  seedExpeditions();
-  seedStories();
-  seedJourneyReports();
-  console.log(`Seeded content rows into ${databaseUrl}`);
+  // Expeditions first: `stories.related_journey_id` carries a foreign key to
+  // them, and Postgres enforces it at statement time.
+  await seedExpeditions();
+  await seedStories();
+  await seedJourneyReports();
+  console.log(`Seeded content rows into ${handle.url}`);
 } finally {
-  handle.close();
+  await handle.close();
 }

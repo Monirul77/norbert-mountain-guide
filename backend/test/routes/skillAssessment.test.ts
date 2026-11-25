@@ -34,8 +34,8 @@ afterEach(async () => {
   testApp = undefined;
 });
 
-function countRows(app: TestApp["app"]): number {
-  return app.db.select().from(skillAssessments).all().length;
+async function countRows(app: TestApp["app"]): Promise<number> {
+  return (await app.db.select().from(skillAssessments)).length;
 }
 
 describe("POST /api/v1/skill-assessments — persistence", () => {
@@ -50,11 +50,11 @@ describe("POST /api/v1/skill-assessments — persistence", () => {
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
 
-    const row = testApp.app.db
+    const row = (await testApp.app.db
       .select()
       .from(skillAssessments)
       .where(eq(skillAssessments.id, id))
-      .get();
+      .limit(1))[0];
     expect(row).toMatchObject({
       name: "Anna Berger",
       email: "anna@example.at",
@@ -78,11 +78,11 @@ describe("POST /api/v1/skill-assessments — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db
+    const row = (await testApp.app.db
       .select()
       .from(skillAssessments)
       .where(eq(skillAssessments.id, id))
-      .get();
+      .limit(1))[0];
     expect(row?.skills).toEqual([false, false, false, false, false]);
   });
 });
@@ -100,7 +100,7 @@ describe("POST /api/v1/skill-assessments — validation", () => {
     const fieldErrors = response.json().error.fieldErrors;
     expect(fieldErrors).toHaveProperty("name");
     expect(fieldErrors).toHaveProperty("email");
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("rejects an avalanche-training value outside the closed enum", async () => {
@@ -143,11 +143,11 @@ describe("POST /api/v1/skill-assessments — email", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = testApp.app.db
+    const row = (await testApp.app.db
       .select()
       .from(skillAssessments)
       .where(eq(skillAssessments.id, id))
-      .get();
+      .limit(1))[0];
     expect(row?.notificationSentAt).toBeTruthy();
     expect(row?.autoresponseSentAt).toBeNull();
     expect(row?.emailError).toContain("mailbox unavailable");
@@ -165,7 +165,7 @@ describe("POST /api/v1/skill-assessments — spam handling", () => {
 
     expect(response.statusCode).toBe(201);
     expect(response.json().ok).toBe(true);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
     expect(testApp.email.sent).toHaveLength(0);
   });
 });

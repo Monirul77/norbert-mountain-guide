@@ -29,8 +29,8 @@ afterEach(async () => {
   testApp = undefined;
 });
 
-function countRows(app: TestApp["app"]): number {
-  return app.db.select().from(feedbackSubmissions).all().length;
+async function countRows(app: TestApp["app"]): Promise<number> {
+  return (await app.db.select().from(feedbackSubmissions)).length;
 }
 
 describe("POST /api/v1/feedback — persistence", () => {
@@ -42,7 +42,7 @@ describe("POST /api/v1/feedback — persistence", () => {
       payload: { ...notSpamTiming() },
     });
     expect(response.statusCode).toBe(201);
-    expect(countRows(testApp.app)).toBe(1);
+    expect(await countRows(testApp.app)).toBe(1);
   });
 
   it("persists every submitted field, correctly mapped", async () => {
@@ -54,11 +54,11 @@ describe("POST /api/v1/feedback — persistence", () => {
     });
     const { id } = response.json().data;
 
-    const row = testApp.app.db
+    const row = (await testApp.app.db
       .select()
       .from(feedbackSubmissions)
       .where(eq(feedbackSubmissions.id, id))
-      .get();
+      .limit(1))[0];
     expect(row).toMatchObject({
       name: "Anna",
       email: "anna@example.at",
@@ -84,7 +84,7 @@ describe("POST /api/v1/feedback — validation", () => {
 
     expect(response.statusCode).toBe(422);
     expect(response.json().error.fieldErrors).toHaveProperty("email");
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
   });
 
   it("rejects a rating outside the closed enum", async () => {
@@ -126,11 +126,11 @@ describe("POST /api/v1/feedback — email, with and without an address", () => {
     expect(testApp.email.sent[0]?.to).toBe("guide@example.at");
 
     const { id } = response.json().data;
-    const row = testApp.app.db
+    const row = (await testApp.app.db
       .select()
       .from(feedbackSubmissions)
       .where(eq(feedbackSubmissions.id, id))
-      .get();
+      .limit(1))[0];
     expect(row?.autoresponseSentAt).toBeNull();
     expect(row?.notificationSentAt).toBeTruthy();
     expect(row?.emailError).toBeNull();
@@ -148,11 +148,11 @@ describe("POST /api/v1/feedback — email, with and without an address", () => {
 
     expect(response.statusCode).toBe(201);
     const { id } = response.json().data;
-    const row = testApp.app.db
+    const row = (await testApp.app.db
       .select()
       .from(feedbackSubmissions)
       .where(eq(feedbackSubmissions.id, id))
-      .get();
+      .limit(1))[0];
     expect(row?.emailError).toContain("guide inbox full");
   });
 });
@@ -167,7 +167,7 @@ describe("POST /api/v1/feedback — spam handling", () => {
     });
 
     expect(response.statusCode).toBe(201);
-    expect(countRows(testApp.app)).toBe(0);
+    expect(await countRows(testApp.app)).toBe(0);
     expect(testApp.email.sent).toHaveLength(0);
   });
 });

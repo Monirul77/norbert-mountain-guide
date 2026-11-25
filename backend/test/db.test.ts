@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { openDatabase, resolveDatabasePath, type DatabaseHandle } from "../src/db/client.js";
+import { openDatabase, redactUrl, resolveDatabaseUrl, type DatabaseHandle } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
+import { TEST_DATABASE_URL } from "./helpers/testDatabase.js";
 import {
   auditLog,
   feedbackSubmissions,
@@ -15,6 +13,7 @@ import {
 } from "../src/db/schema.js";
 
 let handle: DatabaseHandle;
+let schemaName: string;
 
 /** Minimal valid waiver row — every NOT NULL column, nothing more. */
 function waiverRow(overrides: Record<string, unknown> = {}) {
@@ -38,55 +37,73 @@ function waiverRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function insertWaiver(): string {
+async function insertWaiver(): Promise<string> {
   const row = waiverRow();
-  handle.db.insert(waivers).values(row).run();
+  await handle.db.insert(waivers).values(row);
   return row.id;
 }
 
-beforeEach(() => {
-  handle = openDatabase(":memory:");
-  runMigrations(handle.db);
+/** Raw SQL against this test's own schema, for the constraints Drizzle would not let us violate. */
+async function raw(sql: string, params: unknown[] = []): Promise<void> {
+  await handle.pool.query(sql, params);
+}
+
+beforeEach(async () => {
+  schemaName = `test_${randomUUID().replace(/-/g, "")}`;
+  handle = openDatabase(TEST_DATABASE_URL, { schema: schemaName });
+  await handle.pool.query(`create schema "${schemaName}"`);
+  await runMigrations(handle.db, { migrationsSchema: schemaName });
 });
 
-afterEach(() => {
-  handle.close();
+afterEach(async () => {
+  try {
+    await handle.pool.query(`drop schema if exists "${schemaName}" cascade`);
+  } finally {
+    await handle.close();
+  }
 });
 
-describe("resolveDatabasePath", () => {
-  it("unwraps a file: URL to an absolute path", () => {
-    const resolved = resolveDatabasePath("file:./data/norbert.sqlite");
-    expect(resolved.endsWith(join("data", "norbert.sqlite"))).toBe(true);
-    expect(resolved).not.toContain("file:");
+describe("resolveDatabaseUrl", () => {
+  it("accepts a postgres:// URL unchanged", () => {
+    const url = "postgres://user:pw@db.example.at:5432/norbert";
+    expect(resolveDatabaseUrl(url)).toBe(url);
+    expect(resolveDatabaseUrl("postgresql://localhost/norbert")).toBe(
+      "postgresql://localhost/norbert",
+    );
   });
 
-  it("recognises in-memory databases in every spelling", () => {
-    expect(resolveDatabasePath(":memory:")).toBe(":memory:");
-    expect(resolveDatabasePath("file::memory:")).toBe(":memory:");
+  it("rejects a leftover SQLite path with a message that says what to use instead", () => {
+    // The single most likely misconfiguration after this migration: a stale
+    // DATABASE_URL in someone's .env.
+    expect(() => resolveDatabaseUrl("file:./data/norbert.sqlite")).toThrow(/PostgreSQL/);
+    expect(() => resolveDatabaseUrl(":memory:")).toThrow(/PostgreSQL/);
+  });
+
+  it("rejects anything that is not a postgres URL", () => {
+    expect(() => resolveDatabaseUrl("mysql://localhost/norbert")).toThrow(/postgres/);
+    expect(() => resolveDatabaseUrl("   ")).toThrow(/empty/);
+  });
+});
+
+describe("redactUrl", () => {
+  it("removes the password so a URL is safe to log or report", () => {
+    expect(redactUrl("postgres://norbert:s3cret@localhost:5432/norbert")).toBe(
+      "postgres://norbert:***@localhost:5432/norbert",
+    );
+  });
+
+  it("leaves a passwordless URL alone", () => {
+    expect(redactUrl("postgres://localhost:5432/norbert")).toBe("postgres://localhost:5432/norbert");
   });
 });
 
 describe("initialisation", () => {
-  it("creates the data directory when it does not exist", () => {
-    const dir = join(tmpdir(), `norbert-db-${randomUUID()}`);
-    const file = join(dir, "nested", "norbert.sqlite");
-    expect(existsSync(dir)).toBe(false);
-
-    const fileHandle = openDatabase(`file:${file}`);
-    try {
-      runMigrations(fileHandle.db);
-      expect(existsSync(file)).toBe(true);
-    } finally {
-      fileHandle.close();
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("creates all five tables", () => {
-    const names = handle.sqlite
-      .prepare("select name from sqlite_master where type = 'table' order by name")
-      .all()
-      .map((r) => (r as { name: string }).name);
+  it("creates all five tables", async () => {
+    const { rows } = await handle.pool.query<{ table_name: string }>(
+      "select table_name from information_schema.tables where table_schema = $1 order by table_name",
+      [schemaName],
+    );
+    const names = rows.map((r) => r.table_name);
 
     for (const table of [
       "registrations",
@@ -99,50 +116,66 @@ describe("initialisation", () => {
     }
   });
 
-  it("is idempotent — migrating twice is a no-op", () => {
-    expect(() => runMigrations(handle.db)).not.toThrow();
+  it("is idempotent — migrating twice is a no-op", async () => {
+    await expect(runMigrations(handle.db, { migrationsSchema: schemaName })).resolves.not.toThrow();
   });
 
-  it("enables foreign key enforcement", () => {
-    expect(handle.sqlite.pragma("foreign_keys", { simple: true })).toBe(1);
+  it("enforces the declared foreign keys", async () => {
+    // Postgres enforces these always; SQLite needed `pragma foreign_keys = ON`,
+    // which is what this test used to assert.
+    await expect(
+      raw(
+        `insert into stories (id, title_en, title_de, related_journey_id)
+           values ($1, 'T', 'T', 'no-such-expedition')`,
+        [randomUUID()],
+      ),
+    ).rejects.toThrow(/foreign key/i);
   });
 });
 
 describe("schema constraints", () => {
-  it("rejects a registration without the required name", () => {
-    expect(() =>
-      handle.sqlite
-        .prepare("insert into registrations (id, email) values (?, ?)")
-        .run(randomUUID(), "a@b.at"),
-    ).toThrow(/NOT NULL/i);
+  it("rejects a registration without the required name", async () => {
+    await expect(
+      raw("insert into registrations (id, email) values ($1, $2)", [randomUUID(), "a@b.at"]),
+    ).rejects.toThrow(/not.null/i);
   });
 
-  it("defaults timestamps and boolean flags on insert", () => {
-    const row = handle.db
+  it("defaults timestamps and boolean flags on insert", async () => {
+    const [row] = await handle.db
       .insert(registrations)
       .values({ id: randomUUID(), name: "Anna", email: "anna@example.at" })
-      .returning()
-      .get();
+      .returning();
 
-    expect(row.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(row.contactConsent).toBe(false);
-    expect(row.notificationSentAt).toBeNull();
+    expect(row?.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(row?.contactConsent).toBe(false);
+    expect(row?.notificationSentAt).toBeNull();
   });
 
-  it("round-trips testimonial consent on feedback", () => {
-    const row = handle.db
+  it("defaults a timestamp to the same ISO-8601 shape JavaScript produces", async () => {
+    // The admin endpoints filter these columns with lexicographic `>=`/`<=`
+    // against `YYYY-MM-DDT…Z` bounds, so the SQL default has to agree with
+    // `new Date().toISOString()` to the millisecond, not merely be a date.
+    const [row] = await handle.db
+      .insert(registrations)
+      .values({ id: randomUUID(), name: "Anna", email: "anna@example.at" })
+      .returning();
+
+    expect(row?.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  });
+
+  it("round-trips testimonial consent on feedback", async () => {
+    const [row] = await handle.db
       .insert(feedbackSubmissions)
       .values({ id: randomUUID(), rating: "Excellent", testimonialConsent: true })
-      .returning()
-      .get();
+      .returning();
 
-    expect(row.testimonialConsent).toBe(true);
-    expect(row.published).toBe(false);
+    expect(row?.testimonialConsent).toBe(true);
+    expect(row?.published).toBe(false);
   });
 
-  it("round-trips the skill-label snapshot as JSON", () => {
+  it("round-trips the skill-label snapshot as JSON", async () => {
     const labels = ["Crampons", "Ice axe", "Rope work", "Crevasse rescue", "Navigation"];
-    const row = handle.db
+    const [row] = await handle.db
       .insert(skillAssessments)
       .values({
         id: randomUUID(),
@@ -151,145 +184,151 @@ describe("schema constraints", () => {
         skills: [true, false, true, false, true],
         skillsLabels: labels,
       })
-      .returning()
-      .get();
+      .returning();
 
-    expect(row.skills).toEqual([true, false, true, false, true]);
-    expect(row.skillsLabels).toEqual(labels);
+    expect(row?.skills).toEqual([true, false, true, false, true]);
+    expect(row?.skillsLabels).toEqual(labels);
   });
 
-  it("requires a submission IP on a waiver", () => {
-    expect(() =>
-      handle.sqlite
-        .prepare(
-          `insert into waivers
-             (id, user_agent, participant_name, emergency_contact_name,
-              emergency_contact_phone, acknowledgements, acknowledgement_texts,
-              signature_typed, signed_on, document_version, record_hash,
-              pdf_sha256, retention_until)
-           values (?, 'ua', 'A', 'B', '+43', '[]', '[]', 'A', '2026-01-01', 'v1', 'h', 'p', '2033-01-01')`,
-        )
-        .run(randomUUID()),
-    ).toThrow(/NOT NULL/i);
+  it("requires a submission IP on a waiver", async () => {
+    await expect(
+      raw(
+        `insert into waivers
+           (id, user_agent, participant_name, emergency_contact_name,
+            emergency_contact_phone, acknowledgements, acknowledgement_texts,
+            signature_typed, signed_on, document_version, record_hash,
+            pdf_sha256, retention_until)
+         values ($1, 'ua', 'A', 'B', '+43', '[]', '[]', 'A', '2026-01-01', 'v1', 'h', 'p', '2033-01-01')`,
+        [randomUUID()],
+      ),
+    ).rejects.toThrow(/not.null/i);
   });
 
-  it("stores a waiver with its acknowledgement text snapshot", () => {
-    const row = handle.db.insert(waivers).values(waiverRow()).returning().get();
+  it("stores a waiver with its acknowledgement text snapshot", async () => {
+    const [row] = await handle.db.insert(waivers).values(waiverRow()).returning();
 
-    expect(row.acknowledgements).toEqual([true, true, true, true, true]);
-    expect(row.acknowledgementTexts).toHaveLength(4);
-    expect(row.medicalPresent).toBe(false);
-    expect(row.signedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(row?.acknowledgements).toEqual([true, true, true, true, true]);
+    expect(row?.acknowledgementTexts).toHaveLength(4);
+    expect(row?.medicalPresent).toBe(false);
+    expect(row?.signedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it("round-trips a binary blob through bytea", async () => {
+    // The waiver PDF and the encrypted medical columns are Buffers; bytea has
+    // to hand back exactly what went in, byte for byte.
+    const pdfBytes = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0x80]);
+    const [row] = await handle.db
+      .insert(waivers)
+      .values(waiverRow({ pdfBytes, medicalCiphertext: pdfBytes, medicalPresent: true }))
+      .returning();
+
+    expect(Buffer.isBuffer(row?.pdfBytes)).toBe(true);
+    expect(row?.pdfBytes?.equals(pdfBytes)).toBe(true);
+    expect(row?.medicalCiphertext?.equals(pdfBytes)).toBe(true);
   });
 });
 
 describe("waiver immutability", () => {
-  it("refuses to delete a waiver", () => {
-    const id = insertWaiver();
-    expect(() => handle.sqlite.prepare("delete from waivers where id = ?").run(id)).toThrow(
-      /append-only/,
-    );
+  it("refuses to delete a waiver", async () => {
+    const id = await insertWaiver();
+    await expect(raw("delete from waivers where id = $1", [id])).rejects.toThrow(/append-only/);
   });
 
-  it("refuses to change a legally material field", () => {
-    const id = insertWaiver();
-    expect(() =>
-      handle.sqlite
-        .prepare("update waivers set participant_name = ? where id = ?")
-        .run("Someone Else", id),
-    ).toThrow(/immutable/);
+  it("refuses to change a legally material field", async () => {
+    const id = await insertWaiver();
+    await expect(
+      raw("update waivers set participant_name = $1 where id = $2", ["Someone Else", id]),
+    ).rejects.toThrow(/immutable/);
   });
 
-  it("refuses to change the signature, hash or signing timestamp", () => {
-    const id = insertWaiver();
+  it("refuses to change the signature, hash or signing timestamp", async () => {
+    const id = await insertWaiver();
     for (const column of ["signature_typed", "record_hash", "signed_at"]) {
-      expect(() =>
-        handle.sqlite.prepare(`update waivers set ${column} = 'tampered' where id = ?`).run(id),
-      ).toThrow(/immutable/);
+      await expect(
+        raw(`update waivers set ${column} = 'tampered' where id = $1`, [id]),
+      ).rejects.toThrow(/immutable/);
     }
   });
 
-  it("catches a protected column being nulled out", () => {
-    const id = insertWaiver();
+  it("catches a protected column being nulled out", async () => {
+    const id = await insertWaiver();
     // With `<>` this comparison would evaluate to NULL and silently permit the
-    // change. The trigger uses `IS NOT`, which is why this is caught.
-    expect(() =>
-      handle.sqlite.prepare("update waivers set date_of_birth = null where id = ?").run(id),
-    ).toThrow(/immutable/);
+    // change. The trigger uses `IS DISTINCT FROM`, which is why this is caught.
+    await expect(raw("update waivers set date_of_birth = null where id = $1", [id])).rejects.toThrow(
+      /immutable/,
+    );
   });
 
-  it("allows the email-status columns to be updated", () => {
-    const id = insertWaiver();
-    expect(() =>
-      handle.sqlite
-        .prepare("update waivers set notification_sent_at = ?, email_error = ? where id = ?")
-        .run(new Date().toISOString(), null, id),
-    ).not.toThrow();
+  it("allows the email-status columns to be updated", async () => {
+    const id = await insertWaiver();
+    await expect(
+      raw("update waivers set notification_sent_at = $1, email_error = $2 where id = $3", [
+        new Date().toISOString(),
+        null,
+        id,
+      ]),
+    ).resolves.not.toThrow();
   });
 
-  it("allows a GDPR erasure to crypto-shred the medical columns", () => {
-    const id = insertWaiver();
-    handle.sqlite
-      .prepare("update waivers set medical_ciphertext = ?, medical_present = 1 where id = ?")
-      .run(Buffer.from("ciphertext"), id);
+  it("allows a GDPR erasure to crypto-shred the medical columns", async () => {
+    const id = await insertWaiver();
+    await raw("update waivers set medical_ciphertext = $1, medical_present = true where id = $2", [
+      Buffer.from("ciphertext"),
+      id,
+    ]);
 
-    expect(() =>
-      handle.sqlite
-        .prepare(
-          `update waivers
-             set medical_ciphertext = null, medical_iv = null, medical_tag = null,
-                 medical_present = 0, erased_at = ?, erasure_requested_at = ?
-           where id = ?`,
-        )
-        .run(new Date().toISOString(), new Date().toISOString(), id),
-    ).not.toThrow();
+    await expect(
+      raw(
+        `update waivers
+           set medical_ciphertext = null, medical_iv = null, medical_tag = null,
+               medical_present = false, erased_at = $1, erasure_requested_at = $2
+         where id = $3`,
+        [new Date().toISOString(), new Date().toISOString(), id],
+      ),
+    ).resolves.not.toThrow();
 
-    const row = handle.sqlite.prepare("select * from waivers where id = ?").get(id) as {
+    const { rows } = await handle.pool.query<{
       medical_ciphertext: unknown;
       erased_at: string;
       participant_name: string;
-    };
-    expect(row.medical_ciphertext).toBeNull();
-    expect(row.erased_at).toBeTruthy();
+    }>("select * from waivers where id = $1", [id]);
+
+    expect(rows[0]?.medical_ciphertext).toBeNull();
+    expect(rows[0]?.erased_at).toBeTruthy();
     // The legally material record survives the erasure.
-    expect(row.participant_name).toBe("Anna Berger");
+    expect(rows[0]?.participant_name).toBe("Anna Berger");
   });
 });
 
 describe("audit log immutability", () => {
-  function insertEntry(): string {
+  async function insertEntry(): Promise<string> {
     const id = randomUUID();
-    handle.db
-      .insert(auditLog)
-      .values({
-        id,
-        tableName: "waivers",
-        recordId: randomUUID(),
-        action: "decrypt_medical",
-        actor: "operator-cli",
-        reason: "insurance query",
-      })
-      .run();
+    await handle.db.insert(auditLog).values({
+      id,
+      tableName: "waivers",
+      recordId: randomUUID(),
+      action: "decrypt_medical",
+      actor: "operator-cli",
+      reason: "insurance query",
+    });
     return id;
   }
 
-  it("records an entry with a timestamp", () => {
-    const id = insertEntry();
-    const row = handle.sqlite.prepare("select * from audit_log where id = ?").get(id) as {
-      at: string;
-      action: string;
-    };
-    expect(row.at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(row.action).toBe("decrypt_medical");
+  it("records an entry with a timestamp", async () => {
+    const id = await insertEntry();
+    const { rows } = await handle.pool.query<{ at: string; action: string }>(
+      "select * from audit_log where id = $1",
+      [id],
+    );
+    expect(rows[0]?.at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(rows[0]?.action).toBe("decrypt_medical");
   });
 
-  it("refuses updates and deletes", () => {
-    const id = insertEntry();
-    expect(() =>
-      handle.sqlite.prepare("update audit_log set action = 'x' where id = ?").run(id),
-    ).toThrow(/append-only/);
-    expect(() => handle.sqlite.prepare("delete from audit_log where id = ?").run(id)).toThrow(
+  it("refuses updates and deletes", async () => {
+    const id = await insertEntry();
+    await expect(raw("update audit_log set action = 'x' where id = $1", [id])).rejects.toThrow(
       /append-only/,
     );
+    await expect(raw("delete from audit_log where id = $1", [id])).rejects.toThrow(/append-only/);
   });
 });

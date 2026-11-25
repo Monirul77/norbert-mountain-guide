@@ -21,14 +21,18 @@ import { CliUsageError, parseWaiverCliArgs } from "./cliArgs.js";
 const USAGE =
   'Usage: npx tsx src/scripts/read-waiver-medical.ts <waiverId> --actor "Your Name" --reason "why"';
 
-function main(): void {
+async function main(): Promise<void> {
   const args = parseWaiverCliArgs(process.argv.slice(2), USAGE);
 
   const env = parseEnv();
   const handle = openDatabase(env.DATABASE_URL);
 
   try {
-    const row = handle.db.select().from(waivers).where(eq(waivers.id, args.waiverId)).get();
+    const [row] = await handle.db
+      .select()
+      .from(waivers)
+      .where(eq(waivers.id, args.waiverId))
+      .limit(1);
     if (!row) {
       console.error(`No waiver found with id ${args.waiverId}.`);
       process.exitCode = 1;
@@ -45,7 +49,7 @@ function main(): void {
 
     // Written BEFORE printing: if the audit write itself failed, the operator
     // should see that failure instead of a false sense that this read was logged.
-    recordAuditLogEntry(handle.db, {
+    await recordAuditLogEntry(handle.db, {
       tableName: "waivers",
       recordId: row.id,
       action: "decrypt_medical",
@@ -57,12 +61,12 @@ function main(): void {
     console.log(plaintext);
     console.log(`\n(This read was recorded in audit_log as actor="${args.actor}".)`);
   } finally {
-    handle.close();
+    await handle.close();
   }
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   if (error instanceof CliUsageError) {
     console.error(error.message);

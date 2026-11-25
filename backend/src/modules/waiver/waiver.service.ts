@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import type { Env } from "../../config/env.js";
-import type { Database_ } from "../../db/client.js";
+import { insertedRow, type Database_ } from "../../db/client.js";
 import { waivers, type NewWaiver } from "../../db/schema.js";
 import { decryptMedicalText, encryptMedicalText, loadMedicalEncryptionKey } from "../../lib/crypto.js";
 import { recordAuditLogEntry } from "../../lib/auditLog.js";
@@ -144,7 +144,7 @@ export async function createWaiverRecord(
     retentionUntil,
   };
 
-  const row = db.insert(waivers).values(values).returning().get();
+  const row = insertedRow(await db.insert(waivers).values(values).returning());
 
   return { row, pdfBytes };
 }
@@ -188,18 +188,19 @@ export type EraseWaiverMedicalResult =
  * docblock for why automatic erasure requires an explicit `--apply` flag
  * rather than running unattended.
  */
-export function eraseWaiverMedical(
+export async function eraseWaiverMedical(
   db: Database_,
   waiverId: string,
   actor: string,
   reason: string,
-): EraseWaiverMedicalResult {
-  const row = db.select().from(waivers).where(eq(waivers.id, waiverId)).get();
+): Promise<EraseWaiverMedicalResult> {
+  const [row] = await db.select().from(waivers).where(eq(waivers.id, waiverId)).limit(1);
   if (!row) return { status: "not_found" };
   if (!row.medicalPresent) return { status: "already_clean", participantName: row.participantName };
 
   const now = new Date().toISOString();
-  db.update(waivers)
+  await db
+    .update(waivers)
     .set({
       medicalCiphertext: null,
       medicalIv: null,
@@ -209,10 +210,9 @@ export function eraseWaiverMedical(
       erasureRequestedAt: now,
       erasedAt: now,
     })
-    .where(eq(waivers.id, waiverId))
-    .run();
+    .where(eq(waivers.id, waiverId));
 
-  recordAuditLogEntry(db, {
+  await recordAuditLogEntry(db, {
     tableName: "waivers",
     recordId: row.id,
     action: "erase_medical",
