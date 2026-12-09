@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import Image from "next/image";
 import type { ArticleSection } from "@/types";
 
 interface ArticleBodyProps {
@@ -25,13 +27,26 @@ export default function ArticleBody({ lead, sections, takeaway }: ArticleBodyPro
               </h2>
             )}
             <div className="flex flex-col gap-4">
-              {section.paragraphs.map((paragraph) => (
-                <p
-                  key={paragraph.slice(0, 48)}
-                  className="font-sans text-t-text/85 text-[14px] leading-[1.9]"
-                >
-                  {paragraph}
-                </p>
+              {section.paragraphs.map((paragraph, paragraphIndex) => (
+                <Fragment key={`${index}-${paragraphIndex}`}>
+                  <p className="font-sans text-t-text/85 text-[14px] leading-[1.9]">
+                    {paragraph}
+                  </p>
+                  {section.figures
+                    ?.filter((figure) => figure.afterParagraph === paragraphIndex + 1)
+                    .map((figure) => (
+                      <figure key={figure.src}>
+                        <Image
+                          src={figure.src}
+                          alt={figure.alt}
+                          width={figure.width}
+                          height={figure.height}
+                          sizes="(max-width: 520px) 100vw, 520px"
+                          className="mx-auto h-auto w-full max-w-[520px]"
+                        />
+                      </figure>
+                    ))}
+                </Fragment>
               ))}
             </div>
           </section>

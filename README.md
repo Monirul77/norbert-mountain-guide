@@ -42,8 +42,8 @@ npm run build
 ```
 
 This runs `next build --webpack`, **not** the Turbopack build `next build`
-would otherwise use by default. Turbopack's production build on this Next.js
-version (16.2.9) was observed to fail intermittently while compiling
+would otherwise use by default. On the previous Next.js version (16.2.9),
+Turbopack's production build was observed to fail intermittently while compiling
 `src/app/layout.tsx`'s `next/font/google` fonts:
 
 ```
@@ -56,13 +56,10 @@ all while compiling the same font setup. The most likely cause is a
 Turbopack/`next/font/google` interaction that's sensitive to the Google
 Fonts fetch at build time (a slow or retried request racing the import-map
 lookup), but this isn't confirmed — it reproduces from `layout.tsx`'s font
-setup alone, unrelated to any form/API work. A flaky production build is
-worse than a slightly slower reliable one, so `build` is pinned to webpack,
-which did not reproduce the failure across the same runs. `npm run
-build:turbopack` is kept around to re-check Turbopack periodically (a newer
-Next.js patch, or simply more runs, might show it's already fixed or was a
-one-off); switch `build` back once that's confirmed over enough runs to
-trust it in CI.
+setup alone, unrelated to any form/API work. Next.js is now on 16.5.1, which
+includes the upstream fix for this font-resolution error. The production build
+remains pinned to webpack until the current Turbopack build has been verified
+repeatedly. `npm run build:turbopack` is kept around for that validation.
 
 Output goes to `out/` — plain static files, deployable to any static host
 (the backend's CORS allowlist must include wherever that ends up, via

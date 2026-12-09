@@ -17,7 +17,18 @@
 import { sql } from "drizzle-orm";
 import { boolean, customType, index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 
-type ArticleSection = { heading?: string; paragraphs: string[] };
+type ArticleFigure = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  afterParagraph: number;
+};
+type ArticleSection = {
+  heading?: string;
+  paragraphs: string[];
+  figures?: ArticleFigure[];
+};
 type JourneyFact = { label: string; value: string };
 
 /**

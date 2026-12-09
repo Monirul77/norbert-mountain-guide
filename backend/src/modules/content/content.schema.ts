@@ -2,9 +2,18 @@ import { z } from "zod";
 
 export const contentStatusSchema = z.enum(["draft", "published", "archived"]);
 
+export const articleFigureSchema = z.object({
+  src: z.string().min(1),
+  alt: z.string().min(1),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  afterParagraph: z.number().int().positive(),
+});
+
 export const articleSectionSchema = z.object({
   heading: z.string().optional(),
   paragraphs: z.array(z.string()),
+  figures: z.array(articleFigureSchema).optional(),
 });
 
 export const journeyFactSchema = z.object({

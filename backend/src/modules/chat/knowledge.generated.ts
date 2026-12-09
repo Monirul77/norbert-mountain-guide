@@ -4,7 +4,7 @@
  * Produced by scripts/build-knowledge.ts from src/data/*.ts and
  * knowledge/site-copy.md. Run `npm run build:knowledge` to regenerate.
  *
- * Source hash: 511e7bc7dc42b544
+ * Source hash: 0664bc77d46fd186
  */
 
 /** The full site content, injected verbatim into the chat system prompt. */
@@ -339,6 +339,55 @@ On the summit it usually goes very quiet: the view drops straight down to the fj
 The tours will be offered again next spring in the same form: starting in Narvik, then moving to Svolvær and the cabin by the sea, and from there the tours, depending on weather and fitness, reached by car and/or by boat to the approaches. Solid ascent technique, confident skiing in terrain away from groomed pistes and the fitness for four to six hours of ascent are required. Everything else is discussed on site.
 Anyone who would like to join next spring is best advised to get in touch early. The group is deliberately kept small, so that experience, sustainability and community fit together. The weeks between 20 March and 10 April 2026 are available for booking. Closed, entirely private groups are also possible.
 
+### When Alaska Opens the Window (JOURNEY REPORT, April, 6 min read)
+- Excerpt: Eight days in Valdez, five of them in the helicopter, on some of the steepest and most beautiful lines I have ever skied.
+- Lead: Alaska is a window in a storm. It opens without warning, stays open for a moment and slams shut again. You only get through if you are already standing there, boots buckled, ready to go. In April the window opened for the four of us: eight days in Valdez, five of them in the helicopter, on some of the steepest and most beautiful lines I have ever skied.
+- Author: Norbert Hoelzl
+- Page: /journal/when-alaska-opens-the-window
+
+#### Approaching on our way in
+We did not fly straight into the steep stuff. We landed in Anchorage, picked up a rented van and turned north towards Denali. Within a day the van was more than transport: it was our kitchen, gear room, bedroom and base camp on wheels.
+Denali set the scale for everything that followed. When the highest mountain in North America rises white and enormous out of the plains, you understand that size works differently up here. Then we turned south-east, crossed Thompson Pass and rolled down into Valdez, where the Chugach mountains drop almost straight into the sea.
+
+#### Earning our turns first
+Before the helicopter, we earned our turns on foot. For the first days we parked the van at the foot of the mountains and went ski mountaineering in lower terrain. It was practice with a purpose: kick turns on steep, wind-pressed slopes, bootpacking with crampons, moving safely along ridges and checking the snowpack again and again.
+These days were about finding our rhythm as a group and learning to read Alaskan snow. It is different from the Alps. The maritime snowpack is heavy and sticks to slopes that would never hold snow at home. Learning that on smaller slopes made the big faces later feel a little less foreign.
+
+#### Down days: ice and whales
+Not every day is a flying day, and the down days became adventures of their own. Frozen waterfalls hang in the canyon just outside Valdez. We spent a day climbing them, axes and crampons biting into blue ice, meltwater gurgling somewhere behind the ice.
+Another day we swapped the mountains for the sea and rented a boat in Valdez bay. Glaciers on one side, open water on the other, and then humpback whales surfacing close to the boat, breathing loud enough to hear across the water. Seen from sea level, the mountains we had come to ski looked even wilder.
+
+#### A man who lives with the mountains
+For the heli days we skied with Dean Cummings, a former extreme skier who guided every one of our runs. He is truly part of this landscape. He lives out in the backcountry in a simple lodge, hunts and fishes for his own food and knows these mountains the way a farmer knows his fields. Nothing about him is a show. He watches the sky, the snow and the sea, and makes his decisions from that.
+The helicopters are small A-Stars, and ours was flown by an experienced pilot. One guide and a group of four fit inside, and that is exactly the point. These light machines can touch down where bigger ones never could: on narrow summits, sharp ridge lines and the very edge of cornices.
+
+#### A coin toss between sea and pole
+Weather in Valdez is a coin toss between the sea and the pole. Storms roll in wet and heavy from the Gulf of Alaska, cold air pushes down from the north, and where they meet, the mountains can disappear for days. Groups sometimes wait a whole week and fly once, or not at all.
+We were lucky. The window opened, and it stayed open. On five of our eight days the sky was clear enough and the wind calm enough to fly. I know how rare that is up here, and I don't take it for granted.
+
+#### Five days in the helicopter
+Then came the flying. Each morning the A-Star lifted us out of the valley, north-east and north-west into the Chugach, and set us down on summits and ridges that looked impossible from below. You step out onto a strip of snow barely wider than your skis. The helicopter leaves, the noise fades, and suddenly there is only silence, light and a very long vertical down.
+We skied the most daring lines I have ever stood above: steep faces, spines and knife-edge ridges running down to the glaciers. Some runs went 800 vertical metres in one go, without a single stop. Legs burning, heart pounding, epic powder exploding over our heads with every turn. Face shots and a grin underneath every one.
+Some images I will never lose. The sea glittering beyond the last ridge. The shadow of the helicopter racing across the glacier. A cloud of powder hanging in the sun behind the skier ahead. Four tracks side by side at the bottom of a face that had looked far too big for us an hour earlier. These pictures are burned into my brain.
+
+#### Four people, nothing to spare
+This is not a trip for every group. The days demand everything: strength, focus, calm nerves and good humour. There is very little left over to carry someone who is struggling, so everyone has to function at their best, physically, mentally and emotionally, every single day.
+That is why the group has to be homogeneous: similar skiing level, similar fitness, similar experience in steep terrain. Our four were exactly that. We could listen to each other, read each other and approach each other without many words. In terrain like this, that is not a nice extra. It is safety.
+
+#### Wax, oil and rested legs
+Every evening ended the same way: back at base, skis on the bench. The skis got fresh wax every day, because a smooth, fast base in deep powder makes every turn even more rewarding. Boots and bindings were dried overnight and got a drop of oil, so buckles, hinges and release mechanisms kept working smoothly. Avalanche gear was checked, every single day.
+The body needed the same care. Jacuzzi, Yoga, eating properly, drinking enough, going to bed early. After a day of thousands of vertical metres, recovery is not a luxury. It is the preparation for tomorrow.
+
+#### What stays
+Looking back, this was one of the most scenic and daring ski expeditions I have ever done. I say that as a professional skier and ski guide who has seen a lot of mountains.
+What I feel most is gratitude. Eight days, five of them flying, and not a single injury. That is not a given here. The best freeride skiers in the world come to these mountains, and quite a few of them go home hurt. We went home healthy, stoked and full of memories that will last.
+The window closed behind us as quickly as it had opened. But we made it through.
+
+#### Join us in April
+The trip runs again in April 2028, with another small group of four, exactly one helicopter load. It follows the same shape: Anchorage and Denali by van, a few days of ski mountaineering to find our rhythm, then heli days from Valdez with the local operator, and down days for ice and the sea.
+This trip is for experienced freeride skiers. You should ski steep, exposed terrain confidently in all snow conditions, be fit for long and demanding days and know your avalanche gear well. Just as important, you need to fit into a group that has to work as one.
+If that sounds like you, get in touch early. I put the group together personally, so that levels match and everyone gets the most out of every day Alaska gives us.
+
 
 NOTE: the following journal entries are placeholder sample content.
 Summarise their themes if asked, but never present them as a factual
@@ -408,7 +457,7 @@ No guest testimonials have been published on the site. Never invent a guest quot
 `;
 
 /** Short digest of the source content, asserted by the freshness test. */
-export const KNOWLEDGE_HASH = "511e7bc7dc42b544";
+export const KNOWLEDGE_HASH = "0664bc77d46fd186";
 
 /**
  * The conditions areas, as structured data for the get_mountain_conditions

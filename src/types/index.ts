@@ -25,9 +25,19 @@ export interface Expedition {
 }
 
 /** A headed block inside a journal story or journey report. */
+export interface ArticleFigure {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** Paragraph number after which the figure should appear. */
+  afterParagraph: number;
+}
+
 export interface ArticleSection {
   heading?: string;
   paragraphs: string[];
+  figures?: ArticleFigure[];
 }
 
 export interface JournalPost {
