@@ -35,6 +35,10 @@ postgres` starts one matching the `DATABASE_URL` in `.env.example`
 (`postgres://norbert:norbert@localhost:5432/norbert`); otherwise set
 `DATABASE_URL` to your own.
 
+The `db:migrate` and `seed:content` scripts load `backend/.env` automatically.
+An explicitly exported `DATABASE_URL` takes precedence, which is useful when
+running them against a deployment database.
+
 `npm run db:migrate` creates the tables, indexes and triggers. It does **not**
 create the database itself — that must already exist. For the tests, also:
 
