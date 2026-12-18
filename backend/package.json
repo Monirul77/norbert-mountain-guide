@@ -25,12 +25,14 @@
     "build:knowledge": "tsx scripts/build-knowledge.ts"
   },
   "dependencies": {
+    "@azure/identity": "^4.14.1",
     "@fastify/cookie": "^11.1.3",
     "@fastify/cors": "^11.1.0",
     "@fastify/helmet": "^13.0.2",
     "@fastify/multipart": "^10.1.8",
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/static": "^10.1.6",
+    "@microsoft/microsoft-graph-client": "^3.1.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.6.1",
     "file-type": "^22.3.0",
