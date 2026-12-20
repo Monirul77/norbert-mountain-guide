@@ -5,4 +5,4 @@
  * cannot drift. The address is still the pre-launch placeholder used in
  * the footer today; replace it with Norbert's live inbox before launch.
  */
-export const CONTACT_EMAIL = "hello@example.com";
+export const CONTACT_EMAIL = "servus@norb.rocks";
